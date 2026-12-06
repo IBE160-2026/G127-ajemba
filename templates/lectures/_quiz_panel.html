@@ -37,29 +37,6 @@
       {% endif %}
     </div>
 
-  {% elif state == "finished" %}
-    <div class="card">
-      <h2 id="quiz-result" tabindex="-1">You finished this quiz.</h2>
-      <p>You answered {{ correct }} of {{ total }} questions correctly.</p>
-      {% if review %}
-        <h3>Read these parts again</h3>
-        <ul class="review">
-          {% for entry in review %}
-            <li><a class="chip" href="{% url 'lecture_summary' lecture.id %}#part-{{ entry.part_number }}"
-                   aria-label="Read this part again: {{ entry.heading }}, {{ entry.slides }}">Read this part again: {{ entry.heading }} ({{ entry.slides }})
-              <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <p>You answered everything correctly. There is nothing to review.</p>
-      {% endif %}
-      <form method="post" action="{% url 'quiz_again' lecture.id %}" hx-post="{% url 'quiz_again' lecture.id %}"
-            hx-target="#quiz-panel" hx-swap="outerHTML">
-        {% csrf_token %}
-        <button type="submit" class="secondary" aria-label="Start again, multiple choice">Start again</button>
-      </form>
-    </div>
-
   {% elif state == "question" %}
     {% with q=question %}
     <p class="meta" id="quiz-progress">Question {{ q.number }} of {{ q.total }}</p>

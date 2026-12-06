@@ -25,7 +25,7 @@ from core.text_utils import format_slides
 from core.types import KIND_MC, AnswerRecord, QuestionRecord, SourceRef
 from core.validation import shuffle_options
 
-from .models import AiCallLog, KeyTerm, Lecture, PageText, Question, Quiz, SummaryPart, UploadLog
+from .models import AiCallLog, Answer, Attempt, KeyTerm, Lecture, PageText, Question, Quiz, SummaryPart, UploadLog
 from .notice import NOTICE_VERSION
 from .progress import DatabaseProgressStore
 
@@ -636,20 +636,91 @@ def _slides_for(question, parts):
     }
 
 
-def quiz_results(user, lecture_id, store=None):
-    """Score and Review List of the finished attempt, from core.scoring and core.review_list only."""
+def _finished_scores(user, quiz_ids):
+    """quiz id -> [(attempt, AttemptResult, records)], newest finished attempt first. Every score comes from
+    core.scoring.score; the rows are read through the owner-scoped managers (AD-8.1). Reads only."""
+    questions = {}
+    for question in Question.objects.for_user(user).filter(quiz_id__in=quiz_ids):
+        questions.setdefault(question.quiz_id, []).append(question)
+    attempts = list(Attempt.objects.for_user(user).filter(quiz_id__in=quiz_ids, status=Attempt.FINISHED).order_by("-id"))
+    answers = {}
+    for answer in Answer.objects.for_user(user).filter(attempt__in=attempts):
+        answers.setdefault(answer.attempt_id, []).append(AnswerRecord(answer.question_id, None if answer.is_skipped else answer.value))
+    scored = {}
+    for attempt in attempts:
+        records = [_record(q) for q in questions.get(attempt.quiz_id, [])]
+        if records:
+            scored.setdefault(attempt.quiz_id, []).append((attempt, score(records, answers.get(attempt.id, [])), records))
+    return scored
+
+
+def attach_latest_results(user, lectures):
+    """Set `lecture.latest_result` on each lecture: the newest finished quiz result as (correct, total), or None.
+    One pass for the whole list (My lectures). No AI call."""
+    lectures = list(lectures)
+    quizzes = Quiz.objects.for_user(user).filter(lecture__in=lectures, type=Quiz.MC, status=Quiz.READY)
+    by_lecture = {quiz.lecture_id: quiz.id for quiz in quizzes}
+    scored = _finished_scores(user, list(by_lecture.values()))
+    for lecture in lectures:
+        newest = scored.get(by_lecture.get(lecture.id), [])
+        lecture.latest_result = (newest[0][1].correct, newest[0][1].total) if newest else None
+    return lectures
+
+
+def _option_text(question, key):
+    return {option["key"]: option["text"] for option in question.options}.get(key, "")
+
+
+def attempt_results(user, lecture_id, store=None):
+    """The Results page data: the latest finished attempt of this lecture's quiz, or `state="none"`.
+
+    Score and Review List come only from core.scoring and core.review_list. Past attempts are the finished
+    ones, newest first. Reads only: a GET never writes.
+    """
+    lecture, quiz = get_quiz(user, lecture_id)
+    page = {"lecture": lecture, "quiz": quiz, "state": "none", "in_progress": False}
+    if quiz is None or quiz.status != Quiz.READY:
+        return page
     store = store or DatabaseProgressStore(user)
-    _, quiz, questions = _ready_quiz(user, lecture_id)
-    attempt = store.peek(quiz.id)
-    records = [_record(q) for q in questions]
-    answers = [AnswerRecord(a.question_id, None if a.is_skipped else a.value) for a in attempt.answers.values()]
-    result = score(records, answers)
-    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture__quizzes=quiz)}
+    progress = store.peek(quiz.id)
+    page["in_progress"] = progress.id != 0 and not progress.finished
+    scored = _finished_scores(user, [quiz.id]).get(quiz.id, [])
+    if not scored:
+        return page
+    attempt, result, records = scored[0]
+    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
+    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture=lecture)}
+    given = {a.question_id: a for a in Answer.objects.for_user(user).filter(attempt_id=attempt.id)}
+    wrong = set(result.wrong_ids)
+    rows = []
+    for number, question in enumerate(questions, 1):
+        answer = given.get(question.id)
+        if question.id not in wrong:
+            status = "right"
+        elif answer is None:
+            status = "unanswered"
+        elif answer.is_skipped:
+            status = "skipped"
+        else:
+            status = "wrong"
+        part = parts.get(question.summary_part_id)
+        rows.append({
+            "number": number, "text": question.text, "status": status,
+            "your_key": answer.value if status in ("right", "wrong") else "",
+            "your_text": _option_text(question, answer.value) if status in ("right", "wrong") else "",
+            "right_key": question.correct, "right_text": _option_text(question, question.correct),
+            "slides": format_slides(question.source_refs), "part_number": part.order if part else 0,
+            "heading": part.heading if part else "",
+        })
+    numbers = {question.id: number for number, question in enumerate(questions, 1)}
     review = [
-        {"part_number": parts[e.part_id].order, "heading": parts[e.part_id].heading, "slides": format_slides(e.source.slides)}
+        {"part_number": parts[e.part_id].order, "heading": parts[e.part_id].heading,
+         "slides": format_slides(e.source.slides), "questions": [numbers[i] for i in e.question_ids]}
         for e in build_review_list(records, result)
     ]
-    return {"correct": result.correct, "total": result.total, "review": review}
+    past = [{"date": a.finished_at or a.started_at, "correct": r.correct, "total": r.total} for a, r, _ in scored]
+    page.update(state="results", correct=result.correct, total=result.total, rows=rows, review=review, past=past)
+    return page
 
 
 def get_quiz_page(user, lecture_id, show=None, store=None):
@@ -666,7 +737,7 @@ def get_quiz_page(user, lecture_id, show=None, store=None):
     questions = list(Question.objects.for_user(user).filter(quiz=quiz))
     attempt = store.peek(quiz.id)  # GET writes nothing
     if attempt.finished:
-        page.update(state="finished", **quiz_results(user, lecture_id, store))
+        page["state"] = "finished"  # the view sends the student to the Results page
         return page
     parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture=lecture)}
     index = min(attempt.current_index, len(questions) - 1)

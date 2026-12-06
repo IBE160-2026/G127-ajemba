@@ -139,7 +139,7 @@ def unguarded_classes(source):
         if not isinstance(node, ast.ClassDef):
             continue
         bases = {ast.get_source_segment(source, b) for b in node.bases}
-        if "QuizTestCase" in bases or "ScreenBase" in bases:
+        if bases & {"QuizTestCase", "ScreenBase", "ResultsBase"}:
             continue
         setup = next((n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == "setUp"), None)
         if setup is None or "no_real_calls" not in (ast.get_source_segment(source, setup) or ""):
@@ -149,8 +149,8 @@ def unguarded_classes(source):
 
 class NoRealCallsGuardTests(SimpleTestCase):
     def test_every_quiz_test_class_blocks_real_calls(self):
-        files = sorted((BASE_DIR / "lectures").glob("test_quiz_*.py"))
-        self.assertGreaterEqual(len(files), 3)
+        files = sorted((BASE_DIR / "lectures").glob("test_quiz_*.py")) + [BASE_DIR / "lectures" / "test_results.py"]
+        self.assertGreaterEqual(len(files), 4)
         core_source = (BASE_DIR / "core" / "test_validation.py").read_text(encoding="utf-8")
         for name in ("QuestionValidatorTests", "ShuffleOptionsTests", "QuestionsPromptTests"):
             self.assertRegex(core_source, rf"class {name}\(NoRealCallsMixin, ")
@@ -163,6 +163,8 @@ class NoRealCallsGuardTests(SimpleTestCase):
     def test_the_guard_finds_a_class_that_does_not_block(self):
         source = textwrap.dedent("""
             class Good(QuizTestCase):
+                pass
+            class GoodToo(ResultsBase):
                 pass
             class AlsoGood(TestCase):
                 def setUp(self):

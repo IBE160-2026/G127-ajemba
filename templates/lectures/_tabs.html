@@ -1,6 +1,7 @@
 {# The lecture tabs. Each tab is its own page address, so Back and refresh work (EXPERIENCE, Information Architecture).
-   Fill in the gaps, Essay and Results are not in v1 yet. `current` is "summary" or "choice". #}
+   Fill in the gaps and Essay are not in v1. `current` is "summary", "choice" or "results". #}
 <nav class="tabrow" aria-label="Lecture sections">
   <a href="{% url 'lecture_summary' lecture.id %}"{% if current == "summary" %} class="tab-on" aria-current="page"{% endif %}>Summary</a>
   <a href="{% url 'quiz_choice' lecture.id %}"{% if current == "choice" %} class="tab-on" aria-current="page"{% endif %}>Multiple choice</a>
+  <a href="{% url 'lecture_results' lecture.id %}"{% if current == "results" %} class="tab-on" aria-current="page"{% endif %}>Results</a>
 </nav>

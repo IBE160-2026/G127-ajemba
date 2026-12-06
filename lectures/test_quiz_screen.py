@@ -183,7 +183,7 @@ class AnswerTests(ScreenBase):
         self.assertEqual(Answer.objects.count(), 0)
 
     def test_every_action_is_post_only(self):
-        for name in ("start", "retry", "answer", "skip", "next", "again"):
+        for name in ("start", "retry", "answer", "skip", "next"):
             self.assertEqual(self.client.get(f"{self.url}{name}/").status_code, 405, name)
 
 
@@ -266,50 +266,14 @@ class FinishAndRetakeTests(ScreenBase):
         self.answer(self.questions[-1])
         self.assertIn("See your results", self.client.get(self.url).content.decode())
 
-    def test_fr13_score_comes_from_score_over_the_number_of_questions(self):
+    def test_a_finished_quiz_sends_the_student_to_results(self):
+        # Story 4.3 (deliberate change of 4.2): the finish card is gone; score, Review List and Start again
+        # live on the Results page, tested in test_results.py.
         self.finish(7)
         response = self.client.get(self.url)
-        html = response.content.decode()
-        self.assertIn("You finished this quiz.", html)
-        self.assertIn("You answered 7 of 10 questions correctly.", html)
+        self.assertRedirects(response, f"/lectures/{self.lecture.id}/results/", fetch_redirect_response=False)
+        self.assertNotIn("You finished this quiz.", self.client.get(f"/lectures/{self.lecture.id}/results/").content.decode())
         self.assertEqual(Attempt.objects.get(user=self.user).status, Attempt.FINISHED)
-
-    def test_skipped_and_unvisited_questions_count_as_wrong_in_the_review_list(self):
-        self.answer(self.questions[0])
-        self.post("next", self.questions[0])
-        for question in self.questions[1:]:
-            self.post("skip", question)
-        html = self.client.get(self.url).content.decode()
-        self.assertIn("You answered 1 of 10 questions correctly.", html)
-        self.assertIn("Read this part again: Clean hands", html)
-        self.assertIn("Read this part again: Dirty hands", html)
-        self.assertLess(html.index("Clean hands"), html.index("Dirty hands"))
-
-    def test_nothing_wrong_gives_the_calm_message(self):
-        self.finish(10)
-        html = self.client.get(self.url).content.decode()
-        self.assertIn("You answered 10 of 10 questions correctly.", html)
-        self.assertIn("You answered everything correctly. There is nothing to review.", html)
-
-    def test_review_list_has_one_entry_per_part(self):
-        self.finish(0)
-        html = self.client.get(self.url).content.decode()
-        self.assertEqual(html.count("Read this part again: Clean hands"), 1 + 1)  # visible text and accessible name
-        self.assertEqual(html.count("Read this part again: Dirty hands"), 1 + 1)
-
-    def test_start_again_uses_the_same_questions_and_makes_no_ai_call(self):
-        self.finish(7)
-        ids = [q.id for q in ordered_questions(self.quiz)]
-        calls = mock.Mock(side_effect=AssertionError("an AI call on a retake"))
-        with mock.patch.object(ai_client, "_genai_transport", calls), mock.patch.object(ai_client, "call", calls):
-            response = self.post("again")
-            html = self.client.get(self.url).content.decode()
-        self.assertEqual(response.status_code, 302)
-        self.assertIn("Question 1 of 10", html)
-        self.assertEqual(ids, [q.id for q in ordered_questions(self.quiz)])
-        self.assertEqual(Attempt.objects.filter(user=self.user, status=Attempt.IN_PROGRESS).count(), 1)
-        self.assertEqual(Attempt.objects.filter(user=self.user, status=Attempt.FINISHED).count(), 1)
-        self.assertEqual(Answer.objects.count(), 10)  # the old attempt keeps its answers
 
 
 @override_settings(GEMINI_API_KEY=KEY, GEMINI_KEY_PRESENT=True)
@@ -396,7 +360,7 @@ class StartAndStatusTests(QuizTestCase):
 class OwnerOnlyTests(ScreenBase):
     def test_quiz_pages_owner_only(self):
         self.client.logout()
-        for path in ("", "start/", "retry/", "answer/", "skip/", "next/", "again/"):
+        for path in ("", "start/", "retry/", "answer/", "skip/", "next/"):
             for method in ("get", "post"):
                 response = getattr(self.client, method)(self.url + path)
                 self.assertEqual(response.status_code, 302, (method, path))
@@ -404,7 +368,7 @@ class OwnerOnlyTests(ScreenBase):
         make_user("b@example.com")
         self.client.login(email="b@example.com", password=STRONG_PASSWORD)
         missing = self.client.get("/lectures/999999/quiz/choice/")
-        for path in ("", "start/", "retry/", "answer/", "skip/", "next/", "again/"):
+        for path in ("", "start/", "retry/", "answer/", "skip/", "next/"):
             for method in ("get", "post"):
                 response = getattr(self.client, method)(self.url + path)
                 self.assertEqual(response.status_code, 404, (method, path))

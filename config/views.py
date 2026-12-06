@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from lectures.models import Lecture
-from lectures.services import get_lecture, reap_stale
+from lectures.services import attach_latest_results, get_lecture, reap_stale
 
 
 def home(request):
@@ -14,7 +14,8 @@ def home(request):
 def lectures(request):
     """My lectures. Only the user's own lectures, through the owner-scoped manager (AD-8.1)."""
     reap_stale()
-    context = {"lectures": Lecture.objects.for_user(request.user).order_by("-id"), "poll_seconds": settings.POLL_SECONDS}
+    rows = attach_latest_results(request.user, Lecture.objects.for_user(request.user).order_by("-id"))
+    context = {"lectures": rows, "poll_seconds": settings.POLL_SECONDS}
     return render(request, "lectures.html", context)
 
 
@@ -24,6 +25,7 @@ def lecture_status(request, lecture_id):
     gets the whole page. `?row=1` is the short form used inside the list."""
     reap_stale()
     lecture = get_lecture(request.user, lecture_id)  # wrong owner and missing id: the same 404
+    attach_latest_results(request.user, [lecture])
     context = {"lecture": lecture, "poll_seconds": settings.POLL_SECONDS}
     if request.headers.get("HX-Request"):
         template = "lectures/_status_row.html" if request.GET.get("row") else "lectures/_status.html"

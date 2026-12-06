@@ -74,3 +74,15 @@ main.quiz { max-width: 720px; }
 .quiz .review li { margin: 8px 0; }
 .quiz .quiz-card .note, .quiz .card .note { color: #444B66; }
 @media (max-width: 599px) { .quiz button { width: 100%; } .quiz .actions { flex-direction: column; align-items: stretch; } }
+
+/* Results page (story 4.3). Same page tokens as the quiz; buttons and chips reuse the .quiz rules. */
+.quiz .card + .card { margin-top: 16px; }
+.quiz .score { font-size: 22px; margin: 8px 0 16px; }
+.quiz .answers { padding-left: 24px; }
+.quiz .answers li { margin: 0 0 24px; }
+.quiz .answers p { margin: 4px 0; }
+.quiz .answers .q-text { font-weight: bold; }
+.quiz .past { padding-left: 24px; }
+.quiz .card h2:focus { outline: 3px solid #B36B00; outline-offset: 2px; }
+.quiz .chip, .quiz .answers, .quiz .review, .quiz .past { overflow-wrap: anywhere; }
+.status-row .note { margin: 4px 0; }
