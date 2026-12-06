@@ -185,6 +185,65 @@ class RunPyCleanUpTests(SimpleTestCase):
         stop.assert_called_once_with(server)
 
 
+class RunPyPortCheckTests(SimpleTestCase):
+    """run.py refuses to start when the port is already in use (found in a manual test: an old server
+    from 25 November still answered on port 8000 while a new run.py started beside it)."""
+
+    def _listener(self):
+        server = socket.socket()
+        server.bind(("127.0.0.1", 0))
+        server.listen()
+        self.addCleanup(server.close)
+        return server.getsockname()[1]
+
+    def test_port_in_use_sees_a_listening_server_and_a_free_port(self):
+        import run
+
+        port = self._listener()
+        self.assertTrue(run.port_in_use(port))
+        self.assertFalse(run.port_in_use(_free_port()))
+
+    def test_serve_refuses_with_a_clear_message_and_starts_nothing(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest import mock
+
+        import run
+
+        port = self._listener()
+        out = io.StringIO()
+        with mock.patch.object(run.subprocess, "Popen") as popen, mock.patch.object(run.subprocess, "run") as ran,                 mock.patch.object(run, "bind_children_to_this_process") as bound, redirect_stdout(out):
+            code = run.serve(port=port)
+        self.assertEqual(code, 1)
+        popen.assert_not_called()
+        ran.assert_not_called()  # not even migrate
+        bound.assert_not_called()
+        text = out.getvalue()
+        self.assertIn(f"Port {port} is already in use", text)
+        self.assertIn("Ctrl+C", text)
+        self.assertIn(f"--port {port + 1}", text)
+
+    def test_run_py_exits_with_one_when_started_on_a_busy_port(self):
+        port = self._listener()
+        result = subprocess.run(
+            [sys.executable, "run.py", "--port", str(port)], cwd=BASE_DIR, capture_output=True, text=True, timeout=60
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"Port {port} is already in use", result.stdout)
+        self.assertNotIn("Starting the web app", result.stdout)
+
+    def test_serve_goes_on_when_the_port_is_free(self):
+        from unittest import mock
+
+        import run
+
+        server = mock.MagicMock()
+        server.poll.return_value = 0  # ends at once, so serve returns
+        server.returncode = 0
+        with mock.patch.object(run.subprocess, "Popen", return_value=server),                 mock.patch.object(run, "bind_children_to_this_process"), mock.patch.object(run, "stop_process"):
+            self.assertEqual(run.serve(port=_free_port(), migrate=False, worker=False), 0)
+
+
 def _pid_alive(pid):
     out = subprocess.run(
         ["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], capture_output=True, text=True

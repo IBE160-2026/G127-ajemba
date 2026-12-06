@@ -19,7 +19,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from .validation import ValidationFailed, validate_summary
+from .validation import ValidationFailed, validate_questions, validate_summary
 
 logger = logging.getLogger("recall.ai")
 
@@ -330,32 +330,105 @@ def build_summary_prompt(pages):
     return prompt, version, token
 
 
-def generate_summary(user, lecture_id, pages, budget=None, transport=None):
-    """Return (checked summary, generated_with). Raises AiError; the text is always safe to show.
+def _generate_checked(task, object_id, make_prompt, schema, validate, label, user, budget, transport):
+    """The shared retry loop for one logical call: ask, check, and ask again at most VALIDATION_RETRIES times.
 
-    One shared `budget` covers every request, retries included. In replay mode the stored answer is
-    checked once: repeating it cannot give a different answer, so it is not retried.
+    One `budget` covers every request, retries included. In replay mode (no key and no fake transport) the
+    stored answer is checked once: repeating it cannot give a different answer, so it is not retried.
+    Returns (checked answer, generated_with). Raises AiError; the text is always safe to show.
     """
-    version, _ = load_prompt("summary")
     if transport is None and not key_present():
-        answer = replay("summary", lecture_id)
+        version, _ = load_prompt(task)
+        answer = replay(task, object_id)
         try:
-            return validate_summary(answer, pages), f"replay, summary prompt v{version}"
+            return validate(answer), f"replay, {label} prompt v{version}"
         except ValidationFailed as failure:
-            logger.warning("ai task=summary id=%s result=rejected reason=%s", lecture_id, failure.reason)
+            logger.warning("ai task=%s id=%s result=rejected reason=%s", task, object_id, failure.reason)
             raise AiCallFailed(reason=f"invalid:{failure}") from None
 
     budget = budget or JobBudget()
     last = "invalid"
     for attempt in range(1 + VALIDATION_RETRIES):
-        prompt, version, _ = build_summary_prompt(pages)
+        prompt, version = make_prompt()
         try:
-            answer = call("summary", lecture_id, user=user, prompt=prompt, schema=SUMMARY_SCHEMA,
+            answer = call(task, object_id, user=user, prompt=prompt, schema=schema,
                           prompt_version=version, budget=budget, transport=transport)
-            return validate_summary(answer, pages), f"{settings.GEMINI_MODEL}, summary prompt v{version}"
+            return validate(answer), f"{settings.GEMINI_MODEL}, {label} prompt v{version}"
         except AiNotJson:
             last = "not_json"
         except ValidationFailed as failure:
             last = f"invalid:{failure}"  # reason code and part number, no text
-        logger.warning("ai task=summary id=%s result=rejected reason=%s attempt=%s", lecture_id, last, attempt + 1)
+        logger.warning("ai task=%s id=%s result=rejected reason=%s attempt=%s", task, object_id, last, attempt + 1)
     raise AiCallFailed(reason=last)
+
+
+def generate_summary(user, lecture_id, pages, budget=None, transport=None):
+    """Return (checked summary, generated_with). Raises AiError; the text is always safe to show."""
+    def make_prompt():
+        prompt, version, _ = build_summary_prompt(pages)
+        return prompt, version
+
+    return _generate_checked("summary", lecture_id, make_prompt, SUMMARY_SCHEMA,
+                             lambda answer: validate_summary(answer, pages), "summary", user, budget, transport)
+
+
+# --- The Questions task (AD-5.9, FR-12) -----------------------------------------------------
+
+QUESTIONS_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "questions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "part_id": {"type": "integer"},
+                    "question": {"type": "string"},
+                    "options": {"type": "array", "items": {"type": "string"}},
+                    "correct": {"type": "string", "enum": ["A", "B", "C", "D"]},
+                },
+                "required": ["part_id", "question", "options", "correct"],
+            },
+        },
+    },
+    "required": ["questions"],
+}
+
+
+def build_questions_prompt(parts, language, n):
+    """Return (prompt, prompt_version, token). `parts` is a list of (part id, heading, text, key terms).
+
+    Each part sits between markers that carry a token made for this call and the part's id. The parts come
+    from slides, so they are data like the slides: `<<` and `>>` are neutralised, and the prompt says so.
+    """
+    version, body = load_prompt("questions")
+    token = secrets.token_hex(4)
+    marked = "\n\n".join(
+        f"<<P{token}:{part_id}>>\n{neutralise(heading)}\n{neutralise(text)}"
+        + (f"\nKey terms: {neutralise('; '.join(terms))}" if terms else "")
+        + f"\n<<E{token}:{part_id}>>"
+        for part_id, heading, text, terms in parts
+    )
+    body = body.replace("{{TOKEN}}", token).replace("{{N}}", str(int(n))).replace("{{LANGUAGE}}", language)
+    prompt = body.replace("{{PARTS}}", marked)  # lecture text goes in last: it is never searched for slots
+    if len(prompt) > settings.MAX_PROMPT_CHARS:
+        raise AiCallFailed(MSG_TOO_LONG, reason="too_long")
+    return prompt, version, token
+
+
+def generate_questions(user, quiz_id, parts, language, n, budget=None, transport=None):
+    """Return (checked questions, generated_with). `parts` is a list of (part id, heading, text, key terms,
+    slide numbers). Raises AiError; the text is always safe to show.
+
+    One shared `budget`, at most VALIDATION_RETRIES retries, busy retries inside `call` (AD-4.4).
+    """
+    sources = {part[0]: part[4] for part in parts}
+    prompt_parts = [part[:4] for part in parts]
+
+    def make_prompt():
+        prompt, version, _ = build_questions_prompt(prompt_parts, language, n)
+        return prompt, version
+
+    return _generate_checked("questions", quiz_id, make_prompt, QUESTIONS_SCHEMA,
+                             lambda answer: validate_questions(answer, sources, n), "questions",
+                             user, budget, transport)

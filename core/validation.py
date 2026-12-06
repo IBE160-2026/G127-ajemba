@@ -80,3 +80,73 @@ def validate_summary(output, page_texts):
              "source_refs": refs.as_list(), "key_terms": checked_terms}
         )
     return {"language": output["language"], "parts": checked}
+
+
+# --- Multiple choice questions (story 4.2, AD-5.9, FR-12) ---------------------------------------
+
+OPTION_KEYS = ("A", "B", "C", "D")
+MAX_QUESTION = 500
+MAX_OPTION = 300
+
+
+def validate_questions(output, parts, n):
+    """Return the checked questions as plain dicts, or raise ValidationFailed.
+
+    `parts` maps each real Summary Part id of this lecture to its slide numbers, so a question can only
+    link to a part that exists, and its Source Reference is copied from that part (the model never
+    writes slide numbers). `n` is the number of questions the quiz must have.
+    Result: {"questions": [{"part_id", "text", "options": [{"key", "text"}x4], "correct", "source_refs"}]}.
+    """
+    if not isinstance(output, dict) or set(output) != {"questions"}:
+        raise ValidationFailed("structure")
+    questions = output["questions"]
+    if not isinstance(questions, list) or len(questions) != n:
+        raise ValidationFailed("count")
+
+    checked, seen_questions = [], set()
+    for number, question in enumerate(questions, start=1):
+        if not isinstance(question, dict) or set(question) != {"part_id", "question", "options", "correct"}:
+            raise ValidationFailed("structure", number)
+        part_id = question["part_id"]
+        if isinstance(part_id, bool) or not isinstance(part_id, int) or part_id not in parts:
+            raise ValidationFailed("part_id", number)
+        text = _text(question["question"], MAX_QUESTION, "question", number)
+        if normalize_text(text) in seen_questions:
+            raise ValidationFailed("duplicate_question", number)
+        seen_questions.add(normalize_text(text))
+
+        options = question["options"]
+        if not isinstance(options, list) or len(options) != len(OPTION_KEYS):
+            raise ValidationFailed("options", number)
+        option_texts = [_text(option, MAX_OPTION, "option", number) for option in options]
+        if len({normalize_text(option) for option in option_texts}) != len(option_texts):
+            raise ValidationFailed("duplicate_option", number)
+
+        correct = question["correct"]
+        if not isinstance(correct, str) or correct not in OPTION_KEYS:
+            raise ValidationFailed("correct", number)
+        checked.append({
+            "part_id": part_id,
+            "text": text,
+            "options": [{"key": key, "text": option} for key, option in zip(OPTION_KEYS, option_texts)],
+            "correct": correct,
+            "source_refs": sorted(set(parts[part_id])),
+        })
+    return {"questions": checked}
+
+
+def shuffle_options(questions, rng):
+    """Return the questions with their options in a new order, keys A to D given again in that order and
+    `correct` still pointing at the same option text. `rng` has a `shuffle` method (a random.Random).
+
+    Pure and meant to run once, when the questions are stored; the saved order is the only order.
+    """
+    shuffled = []
+    for question in questions:
+        correct_text = next(o["text"] for o in question["options"] if o["key"] == question["correct"])
+        texts = [o["text"] for o in question["options"]]
+        rng.shuffle(texts)
+        options = [{"key": key, "text": text} for key, text in zip(OPTION_KEYS, texts)]
+        correct = next(o["key"] for o in options if o["text"] == correct_text)
+        shuffled.append({**question, "options": options, "correct": correct})
+    return shuffled

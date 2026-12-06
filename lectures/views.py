@@ -1,24 +1,33 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import HttpResponseNotAllowed
+from django.http import Http404, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
 
 from core import jobs
 
 from . import notice
 from .services import (
+    MSG_CHOOSE_FIRST,
     MSG_TOO_BIG,
+    QuizRefused,
     RetryRefused,
     UploadRejected,
     acknowledge_notice,
+    answer_question,
     create_lecture_from_upload,
     get_lecture,
     get_lecture_for_write,
+    get_quiz_page,
     get_summary,
+    next_question,
+    notice_is_current,
     reap_stale,
     retry_lecture,
-    notice_is_current,
+    retry_quiz,
+    skip_question,
+    start_again,
+    start_quiz,
     uploads_left_today,
 )
 
@@ -91,3 +100,113 @@ def upload(request):
         "uploads_left": uploads_left_today(request.user),
     }
     return render(request, "lectures/upload.html", context, status=400 if error else 200)
+
+
+# --- Multiple choice quiz (story 4.2; wireframe 06) ----------------------------------------------
+
+def _plain_number(value):
+    """True only for 1 to 9 ASCII digits. `str.isdigit` also accepts characters such as a superscript two,
+    which `int()` cannot read, and a very long digit string cannot be read either."""
+    return value.isascii() and value.isdigit() and len(value) <= 9
+
+
+def quiz_response(request, lecture_id, error="", status=200):
+    """Render the quiz for its current state: the whole page, or only the panel for an htmx request (AD-22).
+
+    The panel is rebuilt from the database every time, so a reload resumes where the student was (AD-11.2).
+    No AI call is made here. Another user's lecture and a missing id give the same bare 404.
+    """
+    reap_stale()
+    show = request.GET.get("q", "")
+    page = get_quiz_page(request.user, lecture_id, show=int(show) if _plain_number(show) else None)
+    lecture = page["lecture"]
+    if lecture.status != "ready":
+        return redirect("lecture_detail", lecture_id=lecture.id)
+    context = {**page, "error": error, "poll_seconds": settings.POLL_SECONDS, "n_questions": settings.N_MC,
+               "retries_left": settings.RETRY_LIMIT - (page["quiz"].retry_count if page["quiz"] else 0)}
+    if request.headers.get("HX-Request"):
+        # htmx does not swap a 4xx answer, so a refusal inside the panel is sent as 200 (nothing is stored).
+        return render(request, "lectures/_quiz_panel.html", context, status=200)
+    return render(request, "lectures/quiz.html", context, status=status)
+
+
+@login_required
+def quiz_choice(request, lecture_id):
+    """The Multiple choice tab. GET is safe: it never starts a job."""
+    return quiz_response(request, lecture_id)
+
+
+def _post_only(request, lecture_id):
+    """Owner check first, so a wrong owner gets the 404 whatever the method (AD-8)."""
+    get_lecture_for_write(request.user, lecture_id)
+    return None if request.method == "POST" else HttpResponseNotAllowed(["POST"])
+
+
+def _quiz_action(request, lecture_id, action):
+    """Run one POST action. A refusal shows its plain message and changes nothing."""
+    refused = _post_only(request, lecture_id)
+    if refused:
+        return refused
+    try:
+        action()
+    except QuizRefused as refusal:
+        return quiz_response(request, lecture_id, error=str(refusal), status=400)
+    if request.headers.get("HX-Request"):
+        return quiz_response(request, lecture_id)
+    return redirect("quiz_choice", lecture_id=lecture_id)
+
+
+def _question_id(request):
+    value = request.POST.get("question", "")
+    if not _plain_number(value):
+        raise Http404()
+    return int(value)
+
+
+@login_required
+def quiz_start(request, lecture_id):
+    """First open: `not_made -> making` and one job, queued after the commit (AD-3.4)."""
+    def action():
+        with transaction.atomic():
+            quiz, started = start_quiz(request.user, lecture_id)
+            if started:
+                jobs.enqueue(jobs.QUIZ, quiz.id)
+
+    return _quiz_action(request, lecture_id, action)
+
+
+@login_required
+def quiz_retry(request, lecture_id):
+    def action():
+        with transaction.atomic():
+            quiz = retry_quiz(request.user, lecture_id)
+            jobs.enqueue(jobs.QUIZ, quiz.id)
+
+    return _quiz_action(request, lecture_id, action)
+
+
+@login_required
+def quiz_answer(request, lecture_id):
+    def action():
+        question_id = _question_id(request)
+        choice = request.POST.get("choice")
+        if not choice:
+            raise QuizRefused(MSG_CHOOSE_FIRST)
+        answer_question(request.user, lecture_id, question_id, choice)
+
+    return _quiz_action(request, lecture_id, action)
+
+
+@login_required
+def quiz_skip(request, lecture_id):
+    return _quiz_action(request, lecture_id, lambda: skip_question(request.user, lecture_id, _question_id(request)))
+
+
+@login_required
+def quiz_next(request, lecture_id):
+    return _quiz_action(request, lecture_id, lambda: next_question(request.user, lecture_id, _question_id(request)))
+
+
+@login_required
+def quiz_again(request, lecture_id):
+    return _quiz_action(request, lecture_id, lambda: start_again(request.user, lecture_id))

@@ -175,3 +175,120 @@ class KeyTerm(models.Model):
 
     class Meta:
         ordering = ["id"]
+
+
+# --- Quizzes (story 4.2, AD-17, AD-18) ------------------------------------------------------
+# In code, "attempt" always means Attempt (one go at a quiz). The essay "Attempt 2 of 3" of a later
+# epic is EssaySubmission.seq, not this model (AD-18.6).
+
+
+class QuizQuerySet(models.QuerySet):
+    def for_user(self, user):
+        """The one door to quizzes (AD-8.1): only quizzes of lectures this user owns."""
+        if user is None or not getattr(user, "is_authenticated", False):
+            return self.none()
+        return self.filter(lecture__user=user)
+
+
+class Quiz(models.Model):
+    """The questions of one lecture, made once. Written once, with its `ready` status (AD-18.1)."""
+
+    NOT_MADE = "not_made"
+    MAKING = "making"
+    READY = "ready"
+    FAILED = "failed"
+    MC = "mc"
+
+    lecture = models.ForeignKey(Lecture, on_delete=models.CASCADE, related_name="quizzes")
+    type = models.CharField(max_length=10, default=MC)
+    # Changed only through services.set_quiz_status() and the claim functions (AD-3.5).
+    status = models.CharField(max_length=20, default=NOT_MADE)
+    status_changed_at = models.DateTimeField(default=timezone.now)
+    retry_count = models.PositiveSmallIntegerField(default=0)
+    generated_with = models.CharField(max_length=100, blank=True, default="")
+    # The token of the one job that owns this run, like Lecture.claimed_by. Cleared by every status change.
+    claimed_by = models.CharField(max_length=32, blank=True, default="")
+
+    objects = QuizQuerySet.as_manager()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["lecture", "type"], name="unique_quiz_type_per_lecture")]
+
+
+class QuestionQuerySet(models.QuerySet):
+    def for_user(self, user):
+        """The one door to questions (AD-8.1): only questions of lectures this user owns."""
+        if user is None or not getattr(user, "is_authenticated", False):
+            return self.none()
+        return self.filter(quiz__lecture__user=user)
+
+
+class Question(models.Model):
+    """One multiple choice question. Options and key are stored already shuffled and never change."""
+
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name="questions")
+    summary_part = models.ForeignKey(SummaryPart, on_delete=models.CASCADE, related_name="questions")
+    order = models.PositiveSmallIntegerField()
+    text = models.TextField()
+    options = models.JSONField(default=list)  # [{"key": "A", "text": "..."}, ...] in the saved order
+    correct = models.CharField(max_length=1)  # the key of the right option (the answer key)
+    source_refs = models.JSONField(default=list)  # copied from the part (SourceRef, AD-21)
+
+    objects = QuestionQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["order"]
+        constraints = [models.UniqueConstraint(fields=["quiz", "order"], name="unique_question_order_per_quiz")]
+
+
+class AttemptQuerySet(models.QuerySet):
+    def for_user(self, user):
+        """The one door to attempts (AD-8.1): only this user's rows."""
+        if user is None or not getattr(user, "is_authenticated", False):
+            return self.none()
+        return self.filter(user=user)
+
+
+class Attempt(models.Model):
+    IN_PROGRESS = "in_progress"
+    FINISHED = "finished"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="attempts")  # NOT NULL
+    quiz = models.ForeignKey(Quiz, on_delete=models.PROTECT, related_name="attempts")
+    status = models.CharField(max_length=20, default=IN_PROGRESS)
+    current_index = models.PositiveSmallIntegerField(default=0)  # 0-based place of the question shown now
+    started_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    objects = AttemptQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            # At most one open attempt per user and quiz (AD-17).
+            models.UniqueConstraint(
+                fields=["user", "quiz"], condition=models.Q(status="in_progress"), name="one_open_attempt_per_user_quiz"
+            )
+        ]
+
+
+class AnswerQuerySet(models.QuerySet):
+    def for_user(self, user):
+        """The one door to answers (AD-8.1): only answers of this user's attempts."""
+        if user is None or not getattr(user, "is_authenticated", False):
+            return self.none()
+        return self.filter(attempt__user=user)
+
+
+class Answer(models.Model):
+    """Written once (AD-18.3). A skip has `is_skipped` and an empty value."""
+
+    attempt = models.ForeignKey(Attempt, on_delete=models.CASCADE, related_name="answers")
+    question = models.ForeignKey(Question, on_delete=models.PROTECT, related_name="answers")
+    value = models.CharField(max_length=1, blank=True, default="")
+    is_correct = models.BooleanField(default=False)  # decided by core.scoring.score for this one question
+    is_skipped = models.BooleanField(default=False)
+
+    objects = AnswerQuerySet.as_manager()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["attempt", "question"], name="one_answer_per_question_and_attempt")]

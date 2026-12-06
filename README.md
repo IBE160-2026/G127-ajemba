@@ -49,7 +49,7 @@ Windows commands first (PowerShell). You need Python 3.12 or 3.13.
    python run.py
    ```
 
-   Open http://localhost:8000/ in your browser. Press Ctrl+C to stop; it stops the web app and the worker. If port 8000 is busy, use `python run.py --port 8001`.
+   Open http://localhost:8000/ in your browser. Press Ctrl+C to stop; it stops the web app and the worker. If port 8000 is busy, run.py stops with a message and starts nothing; stop the old one (Ctrl+C in its window) or use `python run.py --port 8001`.
 
 5. Run the tests (also without a `.env`):
 
@@ -161,7 +161,7 @@ After an upload, the lecture is saved with the status **Processing** and a backg
 - **The summary job.** The job first claims the lecture, so only one job can work on one run; an old job that was queued before a retry stops without work. It then asks the AI for one summary, checks the answer, and stores it once, in one short transaction. All AI requests of one job share one time budget (`AI_JOB_BUDGET_S`, 220 seconds, under the worker limit of 240).
 - **When Google is busy.** A 503 or 429 answer is tried again up to 3 times, after 2, 5 and 10 seconds (`AI_RETRY_WAITS_S`, default `2,5,10`). The waits count against the same job budget; if a wait does not fit, the job fails. An answer that says `limit: 0` (no free quota) is never tried again. Every try is one row in the AI call log, so it counts toward the daily limit. A bad answer that is tried again starts its own busy retries, so one upload can use up to 12 requests in the worst case. This was added after a real run got 503 several times in a row.
 - **What is checked.** Every answer must have the right structure, parts that cite real slide numbers (1 to the page count), key terms that appear in the lecture text with an explanation, a language of `en` or `nb`, and no links (`http://`, `https://`, `www.`), no `<` or `>` and no `hx-`. The plain word "HTTP" is allowed, so a lecture about HTTP can work. A bad answer is tried again at most twice. If the last one is bad too, the lecture ends as **Failed** with the plain message and nothing is stored. Without a key the job uses a stored sample answer (replay) if one exists for that lecture, and fails calmly if not.
-- **What does not exist yet:** quizzes. A Ready lecture opens its Summary page.
+- **Quizzes** are described in the next sections. A Ready lecture opens its Summary page, with a Multiple choice tab next to it.
 - **Known limit:** on macOS and Linux, stopping `run.py` with `kill` or SIGTERM may leave the web app and the worker running. Ctrl+C is the supported way to stop it. On Windows, `run.py` also stops both if it is killed.
 - **Known limit:** when you press Ctrl+C, django-q2 may print CRITICAL lines such as "reincarnated worker ... after sudden death" before it stops. The terminal sends Ctrl+C to the worker's own child processes too, and the worker restarts them for a moment. The result is correct: `run.py` stops, and the web app and the worker are gone. It only looks alarming.
 - **Windows:** django-q2 was tested on Windows 11 with Python 3.13. Result: [docs/django-q2-windows-test.md](docs/django-q2-windows-test.md).
@@ -175,9 +175,22 @@ The score and the Review List are plain Python in `core/scoring.py` and `core/re
 - **Bad input is an error.** An empty quiz, a repeated question, a question that is not multiple choice or has no correct key, an answer to a question that is not in the quiz, two answers to one question, an answer that is not text, a Review List result that does not fit the quiz, or one part with two different Source References raise `ValueError`, so a mistake in the calling code is never hidden as a score.
 - **One place for each rule.** No view or service computes a score itself. A test reads the imports and fails if these modules import models, the request or the network. Other tests copy the module, break one rule on purpose, and check that the rule tests then fail.
 
+## Quizzes
+
+Open the **Multiple choice** tab of a Ready lecture (`/lectures/<id>/quiz/choice/`). The first time, the app makes 10 questions (`N_MC`) in a background job and stores them. After that the same questions are used every time, including when you start the quiz again. No new AI call is made when you open the quiz again or take it again.
+
+- **One question at a time.** Each question has four options. Choose one and press **Check answer**. You see "Correct." or "Not correct yet." at once, the correct option, and a link to the slides in the Summary. The answer cannot be changed. The correct answer is not in the page until the answer is saved.
+- **Skip question.** A skipped question is saved as skipped. It counts as wrong in the score and it is added to the Review List. The next question appears.
+- **Progress is saved.** Each answer is saved on the server when it is checked or skipped. If you reload the page, close it or open it later, the quiz continues at the same question. There is at most one open attempt per user and quiz. **Back to question N** shows an earlier question that you cannot change.
+- **The same order every time.** The four options are shuffled once, when the questions are stored, and that order is saved. It does not change when the page is loaded again or when you start again.
+- **The end.** After the last question the page shows the score and the Review List, and a button **Start again**. The score and the Review List come only from `core/scoring.py` and `core/review_list.py`; a test fails if a view or a service computes a score itself. The full Results page is a later story.
+- **How the questions are made.** The prompt is `prompts/questions.md`. It receives the stored Summary Parts with their ids, between random markers, and says that marked text is data. Every answer is checked before anything is stored: exactly `N_MC` questions, four different options, one correct option, a real Summary Part of the same lecture, no links, `<`, `>` or `hx-`. The Source Reference of a question is copied from its Summary Part. A bad answer is tried again at most twice, all requests share one time budget (`AI_JOB_BUDGET_S`), and the busy retries are the same as for the Summary. If it still fails, the quiz shows **Try again**, at most 3 times. A quiz that stays in "making" for more than 10 minutes is shown as failed. The job claims the quiz first, so an old job can never overwrite a retried quiz.
+- **Without a key** the job replays a stored sample answer if one exists for that quiz, and fails calmly if not.
+- **Check the questions as a nurse:** `python manage.py show_quiz <lecture id>` prints all questions with their options and the correct one. It reads only and makes no AI call.
+
 ## Prompts
 
-The prompts for the AI are plain files in the `prompts/` folder (now `prompts/summary.md`). Each file starts with a header that has a version number and a changelog line, and each asks the AI for plain language: short sentences, common words, no unexplained jargon, for a student who reads in a second language. The slides are sent between random markers, and the prompt says that marked text is data and never instructions. Only `core/ai_client.py` loads the prompt files. When you change a prompt, raise its version and write a changelog line.
+The prompts for the AI are plain files in the `prompts/` folder (`prompts/summary.md` and `prompts/questions.md`). Each file starts with a header that has a version number and a changelog line, and each asks the AI for plain language: short sentences, common words, no unexplained jargon, for a student who reads in a second language. The slides are sent between random markers, and the prompt says that marked text is data and never instructions. Only `core/ai_client.py` loads the prompt files. When you change a prompt, raise its version and write a changelog line.
 
 ## If you deploy this
 

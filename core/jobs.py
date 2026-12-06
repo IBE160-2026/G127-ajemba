@@ -12,6 +12,7 @@ from django_q.tasks import async_task
 logger = logging.getLogger("recall.jobs")
 
 SUMMARY = "summary"
+QUIZ = "quiz"
 
 
 class JobFailed(Exception):
@@ -25,7 +26,14 @@ def summary_job(lecture_id):
     run_summary(lecture_id)
 
 
-JOBS = {SUMMARY: summary_job}
+def quiz_job(quiz_id):
+    """The quiz job: the service claims the quiz first (story 4.2). Only the quiz id goes in the queue."""
+    from lectures.services import run_quiz
+
+    run_quiz(quiz_id)
+
+
+JOBS = {SUMMARY: summary_job, QUIZ: quiz_job}
 
 
 def run_job(name, object_id):
