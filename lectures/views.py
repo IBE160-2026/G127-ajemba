@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.http import Http404, HttpResponseNotAllowed
+from django.http import Http404, HttpResponse, HttpResponseNotAllowed
 from django.shortcuts import redirect, render
+from django.urls import reverse
 
 from core import jobs
 
@@ -15,6 +16,7 @@ from .services import (
     UploadRejected,
     acknowledge_notice,
     answer_question,
+    attempt_results,
     create_lecture_from_upload,
     get_lecture,
     get_lecture_for_write,
@@ -110,6 +112,15 @@ def _plain_number(value):
     return value.isascii() and value.isdigit() and len(value) <= 9
 
 
+def _to_results(request, lecture_id):
+    url = reverse("lecture_results", args=[lecture_id])
+    if request.headers.get("HX-Request"):
+        response = HttpResponse(status=200)
+        response["HX-Redirect"] = url  # htmx navigates the whole page
+        return response
+    return redirect(url)
+
+
 def quiz_response(request, lecture_id, error="", status=200):
     """Render the quiz for its current state: the whole page, or only the panel for an htmx request (AD-22).
 
@@ -122,6 +133,8 @@ def quiz_response(request, lecture_id, error="", status=200):
     lecture = page["lecture"]
     if lecture.status != "ready":
         return redirect("lecture_detail", lecture_id=lecture.id)
+    if page["state"] == "finished":  # the last question is done: the score lives on the Results page (story 4.3)
+        return _to_results(request, lecture.id)
     context = {**page, "error": error, "poll_seconds": settings.POLL_SECONDS, "n_questions": settings.N_MC,
                "retries_left": settings.RETRY_LIMIT - (page["quiz"].retry_count if page["quiz"] else 0)}
     if request.headers.get("HX-Request"):
@@ -207,6 +220,28 @@ def quiz_next(request, lecture_id):
     return _quiz_action(request, lecture_id, lambda: next_question(request.user, lecture_id, _question_id(request)))
 
 
+# --- Results (story 4.3; wireframe 09) -----------------------------------------------------------
+
 @login_required
-def quiz_again(request, lecture_id):
-    return _quiz_action(request, lecture_id, lambda: start_again(request.user, lecture_id))
+def lecture_results(request, lecture_id):
+    """The Results tab. GET is safe and makes no AI call. Another user's lecture and a missing id give the
+    same bare 404; a lecture that is not ready goes to its Processing page."""
+    reap_stale()
+    page = attempt_results(request.user, lecture_id)
+    if page["lecture"].status != "ready":
+        return redirect("lecture_detail", lecture_id=page["lecture"].id)
+    return render(request, "lectures/results.html", page)
+
+
+@login_required
+def results_again(request, lecture_id):
+    """Start again: the stored questions, a new attempt, no AI call (FR-12). POST only; owner check first."""
+    refused = _post_only(request, lecture_id)
+    if refused:
+        return refused
+    try:
+        start_again(request.user, lecture_id)
+    except QuizRefused as refusal:
+        page = attempt_results(request.user, lecture_id)
+        return render(request, "lectures/results.html", {**page, "error": str(refusal)}, status=400)
+    return redirect("quiz_choice", lecture_id=lecture_id)

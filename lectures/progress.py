@@ -55,7 +55,8 @@ class ProgressStore:
         raise NotImplementedError
 
     def start_again(self, quiz_id):
-        """Finish the open attempt, if any, and open a new one (AD-18.5)."""
+        """Finish the open attempt, if any, and open a new one (AD-18.5). An open attempt with no answer yet is
+        kept as it is, so a double click never leaves an empty finished attempt behind."""
         raise NotImplementedError
 
 
@@ -122,6 +123,9 @@ class DatabaseProgressStore(ProgressStore):
     def start_again(self, quiz_id):
         try:
             with transaction.atomic():
+                open_attempt = self._mine().filter(quiz_id=quiz_id, status=Attempt.IN_PROGRESS).first()
+                if open_attempt is not None and not Answer.objects.filter(attempt=open_attempt).exists():
+                    return self._state(open_attempt)  # a second click: that attempt is still empty, keep it
                 self._mine().filter(quiz_id=quiz_id, status=Attempt.IN_PROGRESS).update(
                     status=Attempt.FINISHED, finished_at=timezone.now()
                 )

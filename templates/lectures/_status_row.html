@@ -13,5 +13,12 @@
     </form>
   {% else %}
     Status: Ready
+    {% if lecture.latest_result %}
+      <p class="note">Latest quiz: Multiple choice, {{ lecture.latest_result.0 }} of {{ lecture.latest_result.1 }}.
+        <a href="{% url 'lecture_results' lecture.id %}" aria-label="See results, {{ lecture.title }}">See results</a></p>
+    {% else %}
+      <p class="note">No quiz taken yet.</p>
+    {% endif %}
+    <p><a href="{% url 'quiz_choice' lecture.id %}" aria-label="Open quiz, {{ lecture.title }}">Open quiz</a></p>
   {% endif %}
 </div>
