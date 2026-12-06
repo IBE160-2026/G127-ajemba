@@ -1,0 +1,131 @@
+{# The quiz panel for every state. htmx swaps this whole element (AD-22). Focus moves to the result line
+   or the question heading by static/js/quiz.js, and no live region is used for the result (EXPERIENCE). #}
+{% load static %}
+<div id="quiz-panel" class="quiz-panel">
+  {% if error %}<p class="error" role="alert"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v2" fill="none" stroke="currentColor" stroke-width="2"/></svg> {{ error }}</p>{% endif %}
+
+  {% if state == "not_made" %}
+    <div class="card">
+      <h2 id="quiz-question" tabindex="-1">Make your questions</h2>
+      <p>We make {{ lecture.title }} into {{ n_questions }} questions, once. You can take the quiz again with the same questions.</p>
+      <form method="post" action="{% url 'quiz_start' lecture.id %}" hx-post="{% url 'quiz_start' lecture.id %}"
+            hx-target="#quiz-panel" hx-swap="outerHTML"{% if not error %} hx-trigger="load"{% endif %}>
+        {% csrf_token %}
+        <button type="submit" class="primary">Make my questions</button>
+      </form>
+    </div>
+
+  {% elif state == "making" %}
+    <div class="card" data-poll hx-get="{% url 'quiz_status' lecture.id %}" hx-trigger="every {{ poll_seconds }}s"
+         hx-target="#quiz-panel" hx-swap="outerHTML">
+      <h2 id="quiz-question" tabindex="-1">We are making your questions.</h2>
+      <p>In progress</p>
+      <p class="note">You can leave this page. We keep working. Open Multiple choice again later.</p>
+    </div>
+
+  {% elif state == "failed" %}
+    <div class="card">
+      <h2 id="quiz-question" tabindex="-1">We could not make the questions. Please try again.</h2>
+      {% if retries_left > 0 %}
+      <form method="post" action="{% url 'quiz_retry' lecture.id %}" hx-post="{% url 'quiz_retry' lecture.id %}"
+            hx-target="#quiz-panel" hx-swap="outerHTML">
+        {% csrf_token %}
+        <button type="submit" class="primary" aria-label="Try again, make the questions for {{ lecture.title }}">Try again</button>
+      </form>
+      {% else %}
+      <p>The questions were tried again 3 times. Please try again later.</p>
+      {% endif %}
+    </div>
+
+  {% elif state == "finished" %}
+    <div class="card">
+      <h2 id="quiz-result" tabindex="-1">You finished this quiz.</h2>
+      <p>You answered {{ correct }} of {{ total }} questions correctly.</p>
+      {% if review %}
+        <h3>Read these parts again</h3>
+        <ul class="review">
+          {% for entry in review %}
+            <li><a class="chip" href="{% url 'lecture_summary' lecture.id %}#part-{{ entry.part_number }}"
+                   aria-label="Read this part again: {{ entry.heading }}, {{ entry.slides }}">Read this part again: {{ entry.heading }} ({{ entry.slides }})
+              <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>You answered everything correctly. There is nothing to review.</p>
+      {% endif %}
+      <form method="post" action="{% url 'quiz_again' lecture.id %}" hx-post="{% url 'quiz_again' lecture.id %}"
+            hx-target="#quiz-panel" hx-swap="outerHTML">
+        {% csrf_token %}
+        <button type="submit" class="secondary" aria-label="Start again, multiple choice">Start again</button>
+      </form>
+    </div>
+
+  {% elif state == "question" %}
+    {% with q=question %}
+    <p class="meta" id="quiz-progress">Question {{ q.number }} of {{ q.total }}</p>
+    <div class="card quiz-card">
+      {% if q.answered %}
+        <fieldset class="options">
+          <legend id="quiz-question" tabindex="-1">{{ q.text }}</legend>
+          {% for option in q.options %}
+            <div class="option{% if option.yours %} yours{% endif %}{% if option.right %} right{% endif %}">
+              <span class="key">{{ option.key }}.</span>
+              <span class="option-text">{{ option.text }}</span>
+              {% if option.right %}<span class="badge"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="2"/></svg> Correct answer</span>{% endif %}
+              {% if option.yours and not option.right %}<span class="badge"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2"/></svg> Your answer</span>{% endif %}
+              {% if option.yours and option.right %}<span class="badge">Your answer</span>{% endif %}
+            </div>
+          {% endfor %}
+        </fieldset>
+        <div class="feedback">
+          {% if q.skipped %}
+            <h2 id="quiz-result" tabindex="-1">You skipped this question.</h2>
+          {% elif q.is_correct %}
+            <h2 id="quiz-result" tabindex="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="2"/></svg> Correct.</h2>
+          {% else %}
+            <h2 id="quiz-result" tabindex="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7v2" fill="none" stroke="currentColor" stroke-width="2"/></svg> Not correct yet. The correct answer is {{ q.correct_key }}.</h2>
+          {% endif %}
+          {% if q.slides %}
+            <p>Read why:
+              <a class="chip" href="{% url 'lecture_summary' lecture.id %}#part-{{ q.part_number }}"
+                 aria-label="{{ q.slides }}, {{ q.heading }}">{{ q.slides }}
+                <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></a></p>
+          {% endif %}
+        </div>
+        {% if not q.read_only %}
+          <form method="post" action="{% url 'quiz_next' lecture.id %}" hx-post="{% url 'quiz_next' lecture.id %}"
+                hx-target="#quiz-panel" hx-swap="outerHTML">
+            {% csrf_token %}
+            <input type="hidden" name="question" value="{{ q.id }}">
+            <button type="submit" class="primary">{% if q.is_last %}See your results{% else %}Next question{% endif %}</button>
+          </form>
+        {% else %}
+          <p><a href="{% url 'quiz_choice' lecture.id %}">Back to the question you are on</a></p>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'quiz_answer' lecture.id %}" hx-post="{% url 'quiz_answer' lecture.id %}"
+              hx-target="#quiz-panel" hx-swap="outerHTML" data-quiz-answer>
+          {% csrf_token %}
+          <input type="hidden" name="question" value="{{ q.id }}">
+          <fieldset class="options">
+            <legend id="quiz-question" tabindex="-1">{{ q.text }}</legend>
+            {% for option in q.options %}
+              <label class="option"><input type="radio" name="choice" value="{{ option.key }}">
+                <span class="key">{{ option.key }}.</span> <span class="option-text">{{ option.text }}</span></label>
+            {% endfor %}
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="primary" data-check>Check answer</button>
+            <button type="submit" class="link" formaction="{% url 'quiz_skip' lecture.id %}" hx-post="{% url 'quiz_skip' lecture.id %}"
+                    formnovalidate aria-label="Skip question {{ q.number }} of {{ q.total }}">Skip question</button>
+          </div>
+          <p class="note" data-choose-hint>Choose one answer first.</p>
+        </form>
+      {% endif %}
+    </div>
+    {% if q.back_number and not q.read_only %}
+      <p><a href="{% url 'quiz_choice' lecture.id %}?q={{ q.back_number }}">Back to question {{ q.back_number }}</a></p>
+    {% endif %}
+    {% endwith %}
+  {% endif %}
+</div>

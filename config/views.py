@@ -29,3 +29,12 @@ def lecture_status(request, lecture_id):
         template = "lectures/_status_row.html" if request.GET.get("row") else "lectures/_status.html"
         return render(request, template, context)
     return render(request, "lectures/detail.html", context)
+
+
+@login_required
+def quiz_status(request, lecture_id):
+    """The quiz status address, /status/quiz/<lecture id>/ (AD-11.1). htmx polls it while the questions are
+    made; it returns the panel for the current state, so Ready shows the first question. Safe to repeat."""
+    from lectures.views import quiz_response
+
+    return quiz_response(request, lecture_id)

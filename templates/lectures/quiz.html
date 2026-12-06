@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Multiple choice – {{ lecture.title }} – Recall{% endblock %}
+{% block main_class %}quiz summary{% endblock %}
+{% block content %}
+  {# Wireframe 06. Every AI field is printed with the default escaping: never marked safe (AD-5.4). #}
+  <h1>{{ lecture.title }}</h1>
+  {% include "lectures/_tabs.html" with current="choice" %}
+  {% include "_ai_notice.html" %}
+  <div lang="{{ lecture.language }}" class="quiz-lang">
+    {% include "lectures/_quiz_panel.html" %}
+  </div>
+  <script src="{% static 'js/quiz.js' %}" defer></script>
+{% endblock %}

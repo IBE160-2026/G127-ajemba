@@ -7,6 +7,7 @@ together. Ctrl+C stops both and everything they started. Uses only the standard 
 import argparse
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -21,6 +22,32 @@ POLL_SECONDS = 0.2
 _KILL_ON_JOB_CLOSE = 0x2000
 _EXTENDED_LIMIT_INFORMATION = 9
 _job_handle = None  # kept for the life of the process; Windows closes it when the process ends
+
+
+def port_in_use(port):
+    """True when something already accepts connections on this port (IPv4 or IPv6 localhost).
+
+    A connect test, not a bind test: on Windows two servers can listen on the same port, so a bind
+    succeeds even when an old server is still answering there. That hid an old server for 11 days.
+    """
+    for family, host in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as probe:
+                probe.settimeout(0.5)
+                if probe.connect_ex((host, port)) == 0:
+                    return True
+        except OSError:  # no IPv6 here, for example
+            continue
+    return False
+
+
+def port_busy_message(port):
+    return (
+        f"Port {port} is already in use, so Recall will not start.\n"
+        "An older run.py, web app or worker may still be running, and it would answer instead of this one.\n"
+        f"Stop it first: press Ctrl+C in its window. To find it on Windows, run: netstat -ano | findstr :{port}\n"
+        f"Or start this one on another port: python run.py --port {port + 1}"
+    )
 
 
 def bind_children_to_this_process():
@@ -125,6 +152,9 @@ def serve(port=DEFAULT_PORT, migrate=True, worker=True, on_start=None):
     If one of the two ends by itself, the other is stopped too, so nothing is left running.
     `on_start` is for tests: it is called with the list of started children.
     """
+    if port_in_use(port):  # before anything starts: no migrate, no children
+        print(port_busy_message(port))
+        return 1
     bind_children_to_this_process()
     if hasattr(signal, "SIGBREAK"):  # Ctrl+Break on Windows behaves like Ctrl+C
         signal.signal(signal.SIGBREAK, _raise_keyboard_interrupt)

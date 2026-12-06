@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import random
 import secrets
 import subprocess
 import sys
@@ -18,10 +19,15 @@ from django.http import Http404
 from django.utils import timezone
 
 from core.pdf_text import average_chars_per_page
+from core.review_list import build_review_list
+from core.scoring import score
 from core.text_utils import format_slides
+from core.types import KIND_MC, AnswerRecord, QuestionRecord, SourceRef
+from core.validation import shuffle_options
 
-from .models import AiCallLog, KeyTerm, Lecture, PageText, SummaryPart, UploadLog
+from .models import AiCallLog, KeyTerm, Lecture, PageText, Question, Quiz, SummaryPart, UploadLog
 from .notice import NOTICE_VERSION
+from .progress import DatabaseProgressStore
 
 
 logger = logging.getLogger("recall.jobs")
@@ -125,6 +131,10 @@ def set_status(lecture, from_states, to_state):
 def reap_stale():
     """A lecture in `processing` longer than STALE_MINUTES becomes `failed`. Returns how many."""
     cutoff = timezone.now() - timedelta(minutes=settings.STALE_MINUTES)
+    # A quiz stuck in `making` fails the same way (AD-3.7). Only the lecture count is returned.
+    Quiz.objects.filter(status=Quiz.MAKING, status_changed_at__lt=cutoff).update(
+        status=Quiz.FAILED, status_changed_at=timezone.now(), claimed_by=""
+    )
     return Lecture.objects.filter(status=Lecture.PROCESSING, status_changed_at__lt=cutoff).update(
         status=Lecture.FAILED, status_changed_at=timezone.now(), claimed_by=""
     )
@@ -370,3 +380,317 @@ def run_summary(lecture_id):
         fail_claimed(lecture_id, token)
         raise
     logger.info("job=summary lecture=%s result=%s", lecture_id, "ready" if stored else "dropped")
+
+
+# --- Multiple choice quiz (story 4.2: AD-3, AD-4, AD-5.9, AD-11, AD-17, AD-18) --------------------
+
+MSG_QUIZ_LECTURE_NOT_READY = "This lecture is not ready yet. Open the quiz when the summary is ready."
+MSG_QUIZ_RETRY_NOT_FAILED = "Only a quiz that failed can be tried again."
+MSG_QUIZ_RETRY_LIMIT = "The questions were tried again 3 times. Please try again later."
+MSG_QUIZ_NOT_READY = "The questions are not ready yet."
+MSG_CHOOSE_FIRST = "Choose one answer first."
+MSG_ALREADY_ANSWERED = "This question already has an answer. An answer cannot be changed."
+MSG_NOT_THIS_QUESTION = "This is not the question you are on. Reload the page."
+MSG_NEXT_FIRST = "Check or skip this question first."
+
+QUIZ_ALLOWED_CHANGES = {
+    (Quiz.NOT_MADE, Quiz.MAKING),
+    (Quiz.MAKING, Quiz.READY),
+    (Quiz.MAKING, Quiz.FAILED),
+    (Quiz.FAILED, Quiz.MAKING),  # retry
+}
+
+
+class QuizRefused(Exception):
+    """A quiz action was not allowed. The message is the plain text shown to the student."""
+
+
+def get_quiz(user, lecture_id):
+    """(lecture, multiple choice quiz or None) for a lecture the user owns. Same bare 404 as every door."""
+    lecture = get_lecture(user, lecture_id)
+    return lecture, Quiz.objects.for_user(user).filter(lecture=lecture, type=Quiz.MC).first()
+
+
+def set_quiz_status(quiz, from_states, to_state):
+    """Like set_status, for a quiz: one conditional UPDATE; the claim is cleared. Returns whether it changed."""
+    from_states = list(from_states)
+    for state in from_states:
+        if (state, to_state) not in QUIZ_ALLOWED_CHANGES:
+            raise ValueError(f"The change {state} -> {to_state} is not allowed.")
+    changed = Quiz.objects.filter(pk=quiz.pk, status__in=from_states).update(
+        status=to_state, status_changed_at=timezone.now(), claimed_by=""
+    )
+    if changed:
+        quiz.status = to_state
+    return bool(changed)
+
+
+def start_quiz(user, lecture_id):
+    """First open of the quiz: `not_made -> making`. Returns (quiz, started).
+
+    `started` is True only for the one caller that changed the status; that caller queues the job. A quiz
+    that is already making, ready or failed is returned as it is: no second job and no AI call (AD-18.1).
+    """
+    lecture = get_lecture_for_write(user, lecture_id)
+    if lecture.status != Lecture.READY:
+        raise QuizRefused(MSG_QUIZ_LECTURE_NOT_READY)
+    reap_stale()
+    quiz = Quiz.objects.for_user(user).filter(lecture=lecture, type=Quiz.MC).first()
+    if quiz is not None and quiz.status != Quiz.NOT_MADE:
+        return quiz, False
+    if not ai_budget_left(user):
+        raise QuizRefused(MSG_AI_BUDGET)
+    if quiz is None:
+        quiz, _ = Quiz.objects.get_or_create(lecture=lecture, type=Quiz.MC)
+    return quiz, set_quiz_status(quiz, [Quiz.NOT_MADE], Quiz.MAKING)
+
+
+def retry_quiz(user, lecture_id):
+    """`failed -> making`, at most RETRY_LIMIT times per quiz. Owner check first, then the AI budget."""
+    lecture = get_lecture_for_write(user, lecture_id)
+    reap_stale()
+    quiz = Quiz.objects.for_user(user).filter(lecture=lecture, type=Quiz.MC).first()
+    if quiz is None or quiz.status != Quiz.FAILED:
+        raise QuizRefused(MSG_QUIZ_RETRY_NOT_FAILED)
+    if quiz.retry_count >= settings.RETRY_LIMIT:
+        raise QuizRefused(MSG_QUIZ_RETRY_LIMIT)
+    if not ai_budget_left(user):
+        raise QuizRefused(MSG_AI_BUDGET)
+    changed = Quiz.objects.filter(pk=quiz.pk, status=Quiz.FAILED, retry_count__lt=settings.RETRY_LIMIT).update(
+        status=Quiz.MAKING, status_changed_at=timezone.now(), retry_count=F("retry_count") + 1, claimed_by=""
+    )
+    if not changed:
+        raise QuizRefused(MSG_QUIZ_RETRY_LIMIT)
+    quiz.refresh_from_db()
+    return quiz
+
+
+# The quiz job, like the Summary job: claim first, one AI task, one final write.
+
+def claim_quiz(quiz_id):
+    """Take the one run of this quiz: `making` and not yet claimed. Returns the job's token, or None."""
+    token = secrets.token_hex(8)
+    taken = Quiz.objects.filter(pk=quiz_id, status=Quiz.MAKING, claimed_by="").update(claimed_by=token)
+    return token if taken else None
+
+
+def fail_claimed_quiz(quiz_id, token):
+    """making -> failed, only for the job that still holds the claim. Returns whether it changed."""
+    return bool(
+        Quiz.objects.filter(pk=quiz_id, status=Quiz.MAKING, claimed_by=token).update(
+            status=Quiz.FAILED, status_changed_at=timezone.now(), claimed_by=""
+        )
+    )
+
+
+def store_questions(quiz_id, token, checked, generated_with, rng=None):
+    """Write checked questions once, in one short transaction, and make the quiz `ready`.
+
+    The options are shuffled here, once, and saved in that order together with the key, so the order never
+    changes again (user rule). Returns False, writing nothing, when the quiz is gone, changed status or is
+    held by another job.
+    """
+    questions = shuffle_options(checked["questions"], rng or random.Random())
+    with transaction.atomic():
+        done = Quiz.objects.filter(pk=quiz_id, status=Quiz.MAKING, claimed_by=token).update(
+            status=Quiz.READY, status_changed_at=timezone.now(), claimed_by="", generated_with=generated_with[:100]
+        )
+        if not done:
+            return False
+        Question.objects.bulk_create([
+            Question(
+                quiz_id=quiz_id, summary_part_id=q["part_id"], order=number, text=q["text"],
+                options=q["options"], correct=q["correct"], source_refs=q["source_refs"],
+            )
+            for number, q in enumerate(questions, start=1)
+        ])
+    return True
+
+
+def run_quiz(quiz_id):
+    """The body of the quiz job. Returns nothing; logs carry ids and reason codes only (AD-3, AD-15.2).
+
+    Claim first, then one AI task with one shared time budget, then one final write. Any failure after
+    the claim ends the quiz as `failed` with nothing stored.
+    """
+    from core import ai_client
+
+    token = claim_quiz(quiz_id)
+    if token is None:
+        return  # gone, second run, redelivered or already finished: stop without work
+    try:
+        quiz = Quiz.objects.select_related("lecture__user").filter(pk=quiz_id).first()
+        if quiz is None:
+            return
+        lecture = quiz.lecture
+        parts = [
+            (part.pk, part.heading, part.text, [t.term for t in part.key_terms.all()], part.source_refs)
+            for part in SummaryPart.objects.filter(lecture=lecture).prefetch_related("key_terms")
+        ]
+        if not parts:
+            raise ai_client.AiCallFailed(reason="no_parts")
+        checked, generated_with = ai_client.generate_questions(
+            lecture.user, quiz_id, parts, lecture.language, settings.N_MC, budget=ai_client.JobBudget()
+        )
+        stored = store_questions(quiz_id, token, checked, generated_with)
+    except ai_client.AiError as error:
+        fail_claimed_quiz(quiz_id, token)
+        logger.info("job=quiz quiz=%s result=failed reason=%s", quiz_id, getattr(error, "reason", "replay_missing"))
+        return
+    except Exception:
+        fail_claimed_quiz(quiz_id, token)
+        raise
+    logger.info("job=quiz quiz=%s result=%s", quiz_id, "ready" if stored else "dropped")
+
+
+# The quiz screen and its answers. Right or wrong comes only from core.scoring (AD-2.3).
+
+def _record(question):
+    return QuestionRecord(
+        question.id, question.summary_part_id, SourceRef(tuple(sorted(set(question.source_refs)))), KIND_MC, question.correct
+    )
+
+
+def is_right_option(question, key):
+    """Whether `key` is the right option of `question`. The one decision comes from core.scoring (AD-2.3);
+    nothing in this file compares an answer with the key."""
+    return not score([_record(question)], [AnswerRecord(question.id, key)]).wrong_ids
+
+
+def _ready_quiz(user, lecture_id):
+    lecture, quiz = get_quiz(user, lecture_id)
+    if quiz is None or quiz.status != Quiz.READY:
+        raise QuizRefused(MSG_QUIZ_NOT_READY)
+    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
+    return lecture, quiz, questions
+
+
+def _advance(store, attempt, questions):
+    """Move to the next question, or finish the attempt after the last one."""
+    index = attempt.current_index + 1
+    if index >= len(questions):
+        store.finish(attempt.id)
+    else:
+        store.set_index(attempt.id, index)
+
+
+def _current_question(store, user, lecture_id, question_id):
+    """The checks every answer, skip and next share: the quiz is ready, the attempt is open and this is the
+    question the student is on. Returns (quiz, questions, attempt, question)."""
+    _, quiz, questions = _ready_quiz(user, lecture_id)
+    question = next((q for q in questions if q.id == question_id), None)
+    if question is None:
+        raise Http404()  # not a question of this quiz: the same bare 404
+    attempt = store.current(quiz.id)
+    if attempt.finished or attempt.current_index >= len(questions) or questions[attempt.current_index].id != question.id:
+        raise QuizRefused(MSG_NOT_THIS_QUESTION)
+    return quiz, questions, attempt, question
+
+
+def answer_question(user, lecture_id, question_id, value, store=None):
+    """Check one answer. It is written once; a second answer is refused and the stored one stays."""
+    store = store or DatabaseProgressStore(user)
+    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    keys = {option["key"] for option in question.options}
+    if not isinstance(value, str) or value not in keys:
+        raise QuizRefused(MSG_CHOOSE_FIRST)
+    if question.id in attempt.answers:
+        raise QuizRefused(MSG_ALREADY_ANSWERED)
+    right = is_right_option(question, value)
+    if not store.save_answer(attempt.id, question.id, value, False, right):
+        raise QuizRefused(MSG_ALREADY_ANSWERED)
+
+
+def skip_question(user, lecture_id, question_id, store=None):
+    """Save the question as skipped (it counts as wrong) and show the next one."""
+    store = store or DatabaseProgressStore(user)
+    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    right = not score([_record(question)], [AnswerRecord(question.id, None)]).wrong_ids  # a skip is wrong, by score()
+    if question.id in attempt.answers or not store.save_answer(attempt.id, question.id, "", True, right):
+        raise QuizRefused(MSG_ALREADY_ANSWERED)
+    _advance(store, attempt, questions)
+
+
+def next_question(user, lecture_id, question_id, store=None):
+    """Move on after an answer. After the last question the attempt is finished."""
+    store = store or DatabaseProgressStore(user)
+    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    if question.id not in attempt.answers:
+        raise QuizRefused(MSG_NEXT_FIRST)
+    _advance(store, attempt, questions)
+
+
+def start_again(user, lecture_id, store=None):
+    """A new attempt on the same stored questions. No AI call (FR-12)."""
+    store = store or DatabaseProgressStore(user)
+    _, quiz, _ = _ready_quiz(user, lecture_id)
+    store.start_again(quiz.id)
+
+
+def _slides_for(question, parts):
+    part = parts.get(question.summary_part_id)
+    return {
+        "slides": format_slides(question.source_refs),
+        "part_number": part.order if part else 0,
+        "heading": part.heading if part else "",
+    }
+
+
+def quiz_results(user, lecture_id, store=None):
+    """Score and Review List of the finished attempt, from core.scoring and core.review_list only."""
+    store = store or DatabaseProgressStore(user)
+    _, quiz, questions = _ready_quiz(user, lecture_id)
+    attempt = store.peek(quiz.id)
+    records = [_record(q) for q in questions]
+    answers = [AnswerRecord(a.question_id, None if a.is_skipped else a.value) for a in attempt.answers.values()]
+    result = score(records, answers)
+    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture__quizzes=quiz)}
+    review = [
+        {"part_number": parts[e.part_id].order, "heading": parts[e.part_id].heading, "slides": format_slides(e.source.slides)}
+        for e in build_review_list(records, result)
+    ]
+    return {"correct": result.correct, "total": result.total, "review": review}
+
+
+def get_quiz_page(user, lecture_id, show=None, store=None):
+    """What the quiz page needs. Never includes the answer key of a question without an answer.
+
+    `show` is an earlier question number (1-based) for the read-only Back view. Returns a dict with `state`:
+    `not_made`, `making`, `failed`, `question` or `finished`.
+    """
+    lecture, quiz = get_quiz(user, lecture_id)
+    page = {"lecture": lecture, "quiz": quiz, "state": quiz.status if quiz else Quiz.NOT_MADE}
+    if quiz is None or quiz.status != Quiz.READY:
+        return page
+    store = store or DatabaseProgressStore(user)
+    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
+    attempt = store.peek(quiz.id)  # GET writes nothing
+    if attempt.finished:
+        page.update(state="finished", **quiz_results(user, lecture_id, store))
+        return page
+    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture=lecture)}
+    index = min(attempt.current_index, len(questions) - 1)
+    read_only = False
+    if show is not None and 1 <= show <= index:  # Back: earlier questions only, read-only
+        index, read_only = show - 1, True
+    question = questions[index]
+    answer = attempt.answers.get(question.id)
+    options = []
+    for option in question.options:
+        entry = {"key": option["key"], "text": option["text"], "yours": False, "right": False}
+        if answer is not None:  # the key leaves the server only now (AD-18.3)
+            entry["yours"] = (not answer.is_skipped) and answer.value == option["key"]
+            entry["right"] = (not answer.is_skipped) and is_right_option(question, option["key"])
+        options.append(entry)
+    shown = {
+        "id": question.id, "number": index + 1, "total": len(questions), "text": question.text, "options": options,
+        "answered": answer is not None, "skipped": bool(answer and answer.is_skipped),
+        "is_correct": bool(answer and answer.is_correct), "read_only": read_only,
+        "is_last": index + 1 == len(questions), "can_go_back": index > 0,
+        "back_number": index if index > 0 else None,
+    }
+    if answer is not None and not answer.is_skipped:
+        shown["correct_key"] = question.correct
+        shown.update(_slides_for(question, parts))
+    page.update(state="question", question=shown)
+    return page

@@ -252,3 +252,8 @@ MAX_PROMPT_CHARS = env.int("MAX_PROMPT_CHARS", default=200000)
 # Free-tier limits read from the builder's AI Studio page on 2026-11-25 (docs/ai-model-choice.md).
 AI_REQUESTS_PER_MINUTE = env.int("AI_REQUESTS_PER_MINUTE", default=15)
 AI_REQUESTS_PER_DAY = env.int("AI_REQUESTS_PER_DAY", default=500)
+
+# Number of multiple choice questions in a quiz (AD-12.5). Prompts and validators read this same value.
+N_MC = env.int("N_MC", default=10)
+if not 1 <= N_MC <= 20:
+    raise ImproperlyConfigured("N_MC must be a whole number from 1 to 20.")

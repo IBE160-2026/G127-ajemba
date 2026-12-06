@@ -5,7 +5,7 @@
 {% block content %}
   {# Wireframe 05. Every AI field below is printed with the default escaping: never marked safe (AD-5.4). #}
   <h1>{{ lecture.title }}</h1>
-  <p class="meta"><span class="tab-on">Summary</span></p>
+  {% include "lectures/_tabs.html" with current="summary" %}
   {% include "_ai_notice.html" %}
   <div lang="{{ lecture.language }}">
     {% if parts %}

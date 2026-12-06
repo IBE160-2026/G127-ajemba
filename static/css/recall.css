@@ -43,3 +43,34 @@ main.wide { max-width: 1040px; }
 .summary .part-text h2:focus { outline: 3px solid #B36B00; outline-offset: 2px; }
 .summary :focus-visible { outline: 3px solid #B36B00; outline-offset: 2px; }
 @media (min-width: 600px) { .summary .part { grid-template-columns: 2fr 1fr; align-items: start; } }
+
+/* Quiz page (story 4.2). It also carries the .summary class for the DESIGN.md page tokens. */
+main.quiz { max-width: 720px; }
+.tabrow { display: flex; gap: 24px; overflow-x: auto; margin: 8px 0 16px; padding-bottom: 4px; }
+.tabrow a { white-space: nowrap; padding: 8px 0; min-height: 24px; }
+.summary .tabrow .tab-on { text-decoration: none; color: #1B2033; }
+.quiz .quiz-card { margin-top: 8px; }
+.quiz fieldset.options { border: 0; margin: 0; padding: 0; min-width: 0; }
+.quiz legend { font-size: 22px; font-weight: bold; line-height: 1.4; padding: 0; margin-bottom: 16px; }
+.quiz .option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; min-height: 48px; margin: 8px 0; padding: 8px 16px; background: #FFFFFF; border: 2px solid #6B739E; border-radius: 8px; font-weight: normal; cursor: pointer; }
+.quiz .option input { width: 24px; height: 24px; margin: 0; accent-color: #3B4BA8; }
+.quiz .option:has(input:checked) { border-color: #3B4BA8; background: #E2E6F7; }
+.quiz .option.yours, .quiz .option.right { border-color: #3B4BA8; background: #E2E6F7; cursor: default; }
+.quiz .option .key { font-weight: bold; }
+.quiz .option-text { flex: 1 1 12em; }
+.quiz .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: bold; color: #1B6B3A; }
+.quiz .option.yours:not(.right) .badge { color: #444B66; }
+.quiz .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 16px; }
+.quiz button { min-height: 48px; font-size: 18px; font-family: inherit; border-radius: 8px; padding: 8px 24px; }
+.quiz button.primary { background: #3B4BA8; color: #FFFFFF; border: 2px solid #3B4BA8; font-weight: bold; }
+.quiz button.primary:disabled { background: #FFFFFF; color: #444B66; border: 2px solid #A9B0D6; cursor: not-allowed; }
+.quiz button.secondary { background: #FFFFFF; color: #3B4BA8; border: 2px solid #3B4BA8; font-weight: bold; }
+.quiz button.link { background: none; border: 0; color: #3B4BA8; text-decoration: underline; }
+.quiz .feedback { margin: 16px 0; }
+.quiz .feedback h2 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.quiz .feedback h2:focus, .quiz legend:focus, .quiz .card h2:focus { outline: 3px solid #B36B00; outline-offset: 2px; }
+.quiz .error { color: #A32D2D; display: flex; gap: 8px; align-items: center; font-weight: bold; }
+.quiz .review { list-style: none; padding: 0; }
+.quiz .review li { margin: 8px 0; }
+.quiz .quiz-card .note, .quiz .card .note { color: #444B66; }
+@media (max-width: 599px) { .quiz button { width: 100%; } .quiz .actions { flex-direction: column; align-items: stretch; } }

@@ -1,0 +1,883 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\Himolde\IBE160\IBE160\productbrief.md\G127-aj…
+
+
+❯ Run bmad-build for the story "Multiple choice generation and quiz screen" in  
+  _bmad-output/initiative-recall/epic-multiple-choice-results/ (GitHub issue    
+  #27). Run the review step with reviewer subagents before you finish.          
+                                                                                
+  Follow the quiz wireframe and DESIGN.md / EXPERIENCE.md in                    
+  _bmad-output/initiative-recall/ux-recall/, including the accessibility fixes. 
+  Tell me in the plan which wireframe you follow and what you leave out. v1     
+  has multiple choice only (my cut on 25 November).                             
+                                                                                
+  Carry over the rules from milestone 3 and confirm each one in the plan:       
+  1. The quiz uses score() and build_review_list() from story 4.1. No view or   
+  service computes a score itself, and add a test that guards this.             
+  2. A versioned prompt file in prompts/, written for a student who reads in a  
+  second language, and only core/ai_client.py loads it.                         
+  3. Slide text is data, never instructions (markers, neutralise), and the      
+  answer is checked before anything is stored: exactly four options, exactly    
+  one correct, every question linked to a real Summary Part, no links or HTML.  
+  At most two retries, one shared job budget, and the busy retries from story   
+  3.4.                                                                          
+  4. The claim step, so an old job can never overwrite a retried lecture.       
+  5. No slide or question text in the queue tables, logs or error messages, and 
+  one AiCallLog row per real request.                                           
+  6. Everything is owner-scoped with the same uniform 404, and AI text is       
+  always escaped.                                                               
+  7. Every test blocks real Gemini calls.                                       
+                                                                                
+  Before any real Gemini call, tell me how many calls and wait for my yes, and  
+  use only my own test lecture. When real questions are ready, show me all ten  
+  with options and the correct answer, so I can check them as a nurse.          
+                                                                                
+  Follow CLAUDE.md: never git add, commit or push. Never read .env. Use         
+  .venv/Scripts/python for every Python command. Check the clock with date      
+  before writing a time in the session log.                                     
+  ⎿  ⧉ Selected 8 lines from README.md in Visual Studio Code
+
+● Skill(bmad-build)
+  ⎿  Loaded skill
+
+  Read 2 files, ran 3 shell commands (ctrl+o to expand)
+
+● Ticket 4.2 is resolved and the working tree is clean. Next I'm reading the
+  planning step, then the story, the epic and the UX files.
+
+  Read 3 files, ran 2 shell commands (ctrl+o to expand)
+
+● Now the key sources: the wireframe, the UX docs, the accessibility review and
+  the previous plan.
+
+  Read 14 files, ran 2 shell commands (ctrl+o to expand)
+
+● Still investigating: I've read the story, architecture, UX files and the core
+  code. Next are the URLs, templates, settings and existing tests I need to
+  follow.
+
+  Read 1 file, ran 3 shell commands (ctrl+o to expand)
+
+● Write(_bmad-output\initiative-recall\epic-multiple-choice-results\story-multip
+       le-choice-generation-and-quiz-screen-plan.md)
+  ⎿  Wrote 109 lines to _bmad-output\initiative-recall\epic-multiple-choice
+     -results\story-multiple-choice-generation-and-quiz-screen-plan.md
+       1 ---
+       2 title: 'Multiple choice generation and quiz screen'
+       3 type: 'feature'
+       4 ticket: '2'
+       5 created: '2026-12-06'
+       6 status: 'draft'
+       7 baseline_revision: '5af44a514b44c3e85ddba7c67071502d3e83bd1b'
+       8 route: 'full'
+       9 route_source: 'auto'
+      10 risk: 'high'
+     … +99 lines (ctrl+o to expand)
+
+● The plan is written. It runs well over the 1600-token target, so I'm stopping
+  here for your decision before any code.
+
+  Plan file: _bmad-output/initiative-recall/epic-multiple-choice-results/story-m
+  ultiple-choice-generation-and-quiz-screen-plan.md. Risk is high: AI output is
+  stored, there are new tables, and answers must be written once.
+
+  Wireframe and what I leave out
+
+  I follow wireframes/06-quiz-multiple-choice.md, plus DESIGN.md, EXPERIENCE.md
+  and the resolved accessibility fixes A1–A12.
+
+  Left out of this story:
+  - Fill in the gaps and Essay tabs. These are cut from v1.
+  - Results tab, "See your results" target and the Results-tab "Start again".
+    These belong to story 4.3.
+  - "Report this question". This is FR-22, a later story.
+  - Text-size control and phone Menu. These belong to epic-polish.
+  - Arrow-key tab pattern. The tabs are page links with aria-current, because
+    each tab has its own URL.
+  - "Back to your question" link on the Summary page.
+  - One-sentence reason. There is no field for it in the architecture.
+
+  Your seven rules
+
+  #: 1
+  Rule: score() and build_review_list() only
+  How the plan covers it: One question is judged by score() on a single
+    record. The finish card uses both functions. A guard test scans for inline
+    scoring. A temp tree proves the guard fails when a view scores itself.
+  ────────────────────────────────────────
+  #: 2
+  Rule: Versioned prompt
+  How the plan covers it: prompts/questions.md is written for a
+    second-language reader. Only ai_client.py loads it.
+  ────────────────────────────────────────
+  #: 3
+  Rule: Data not instructions, checked before storing
+  How the plan covers it: The Summary Parts go between random-token markers
+    with << and >> neutralised. The validator checks four options, one correct
+    key, a real part_id, and no links or HTML. Retries are at most 2, with one
+    shared budget and the 3.4 busy retries.
+  ────────────────────────────────────────
+  #: 4
+  Rule: Claim step
+  How the plan covers it: Quiz.claimed_by, cleared by every status change.
+    Store and fail are conditional on the claim.
+  ────────────────────────────────────────
+  #: 5
+  Rule: No text in queue, logs or errors
+  How the plan covers it: The queue gets only the quiz id. Logs carry codes.
+    _attempt writes one AiCallLog row per real request.
+  ────────────────────────────────────────
+  #: 6
+  Rule: Owner scope and escaping
+  How the plan covers it: for_user on every model, the same bare 404, default
+    escaping only, and a test searching the templates for |safe.
+  ────────────────────────────────────────
+  #: 7
+  Rule: Tests block real Gemini
+  How the plan covers it: Every new test class blocks _genai_transport. A test
+    checks that none was missed.
+
+  Decisions I made that you can change
+
+  1. Finish card. It shows the score and Review List as a stand-in until 4.3. It
+     has a plain "Start again" button so I can test that a retake makes no new
+     AI call.
+  2. Slide numbers. The question copies its Summary Part's Source Reference. The
+     model never writes slide numbers.
+  3. First open. The first open posts the start request by itself, with a
+     visible button as fallback. This keeps GET safe.
+  4. Link rule. I use the same forbidden list as the Summary, so the plain word
+     "HTTP" is allowed. The story text says "no http", so tell me if you want it
+     stricter here.
+  5. Option order. The code shuffles the options after validation, so the
+     correct letter is not always the same.
+
+  Real Gemini
+
+  I haven't made any real call. The best case is 1 call, but a bad answer or a
+  busy Google can raise that. The worst case is 12. Before the real run I'll
+  tell you the exact count and which of your lectures I'd use, and I'll wait for
+  your yes.
+
+  Before approving, you can open the plan in an editor or ask me to change
+  things.
+
+  Choices:
+  - Approve and continue: I implement in this session, then run the reviewer
+    subagents.
+  - Approve and stop: the plan stays ready-for-dev for a fresh session.
+  - Review plan: we revise it first.
+  - Split instead of keeping the full plan: generation first, screen second, as
+    the story allows. I recommend keeping it whole, since you specified the full
+    scope.
+
+✻ Sautéed for 3m 30s · done 4:28 PM
+
+❯ Approve and continue. Keep the plan whole. For decision 5: shuffle the        
+  options once when the questions are stored and save that order, so the order  
+  never changes between page loads or on a retake; add a test for it.           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+❯ The plan no longer mentions how options are ordered. Add my rule back to the  
+  plan: options are shuffled once when the questions are stored, that order is  
+  saved, it never changes between page loads or on a retake, and a test checks  
+  it.                                                                           
+
+  Read 1 file (ctrl+o to expand)
+
+● Update(_bmad-output\initiative-recall\epic-multiple-choice-results\story-multi
+        ple-choice-generation-and-quiz-screen-plan.md)
+  ⎿  Added 1 line
+      34  6. Every read and write goes through `for_user` managers after
+          `get_lecture`; wrong owner and missing id give the same bare 40
+          4. AI text is printed with default escaping only (a test search
+          es templates for `|safe`).
+      35  7. Every new test class blocks `_genai_transport`; a test check
+          s that no test class in the new files lacks the block.
+      36  8. POST only for start, retry, answer, skip, next, start again.
+           GET is safe. An answer is written once; the key is not in the
+          page until the answer exists.
+      37 +9. Option order (user rule, 2026-12-06): the options are shuffl
+         +ed once, when the questions are stored, and that order is saved
+         + (`options` and the correct key are written already shuffled). 
+         +The order never changes between page loads or on a retake. A te
+         +st checks it.                                                  
+      38 
+      39  **Never:** Fill-in or essay tabs, the Results tab or page (stor
+          y 4.3), "Report this question" (FR-22), text-size control, demo
+           or session `ProgressStore`, regenerating a ready quiz, editing
+           `core/scoring.py`, `core/review_list.py` or Summary rows. No `
+          git add`, `commit` or `push`. No `.env` reading. No real Gemini
+           call before the user says yes.
+      40 
+
+● Update(_bmad-output\initiative-recall\epic-multiple-choice-results\story-multi
+        ple-choice-generation-and-quiz-screen-plan.md)
+  ⎿  Added 2 lines, removed 1 line
+      44  |----------|--------------|---------------------------|--------
+          --------|
+      45  | First open | Ready lecture, no quiz | Page posts start; `not_
+          made → making`; one job; polling card | Budget used up: message
+          , stays `not_made` |
+      46  | Open again / retake | Quiz `ready` | Same stored questions, n
+          o job, no AI call | none |
+      47 -| Good answer | 10 valid questions | One write, quiz `ready` | 
+         -none |                                                         
+      47 +| Good answer | 10 valid questions | One write, quiz `ready`, o
+         +ptions shuffled once and saved in that order | none |          
+      48 +| Same order always | stored quiz, page loaded twice, retake | 
+         +Identical option order and key each time; no new shuffle | none
+         + |                                                             
+      49  | Broken answer | 9 questions, 2 correct keys, bad `part_id`, l
+          ink, HTML | Retry ≤ 2, then `failed`, nothing stored | "We coul
+          d not make the questions. Please try again." + Try again (≤ 3)
+          |
+      50  | Old job after retry | token no longer matches | Writes nothin
+          g | silent drop |
+      51  | Answer | option picked | Saved once; right/wrong, correct opt
+          ion, source chip; focus on result line | Nothing picked: "Choos
+          e one answer first." |
+
+● Update(_bmad-output\initiative-recall\epic-multiple-choice-results\story-multi
+        ple-choice-generation-and-quiz-screen-plan.md)
+  ⎿  Added 1 line, removed 1 line
+      63  - `lectures/services.py` -- reuse `get_lecture`, `get_lecture_f
+          or_write`, `ai_budget_left`, `claim_lecture`/`store_summary`/`r
+          un_summary` as the pattern. Add quiz twins: `start_quiz`, `retr
+          y_quiz`, `claim_quiz`, `store_questions`, `fail_claimed_quiz`,
+          `run_quiz`, stale handling in `reap_stale`, answer/skip/next/fi
+          nish, `quiz_results` (builds records, calls `score`, `build_rev
+          iew_list`). Do not change the Summary functions.
+      64  - `lectures/progress.py` (new) -- `ProgressStore` interface + `
+          DatabaseProgressStore`; the session version belongs to epic-dem
+          o-readme.
+      65  - `core/ai_client.py` -- `QUESTIONS_SCHEMA`, `build_questions_p
+          rompt`, `generate_questions`; share the retry loop with `genera
+          te_summary` (do not change its behaviour). `load_prompt`, `neut
+          ralise`, `JobBudget`, `call`, `_attempt` stay as they are.
+      66 -- `core/validation.py` -- add pure `validate_questions(output, 
+         -parts, n)` and an option shuffle (so the key is not always one 
+         -letter); reuse `_text`, `FORBIDDEN_FRAGMENTS`, `ValidationFaile
+         -d`.                                                            
+      66 +- `core/validation.py` -- add pure `validate_questions(output, 
+         +parts, n)` and a pure option shuffle that takes a random source
+         + (so the key is not always one letter); `store_questions` calls
+         + it once and saves the shuffled order; reuse `_text`, `FORBIDDE
+         +N_FRAGMENTS`, `ValidationFailed`.                              
+      67  - `core/jobs.py` -- `QUIZ = "quiz"`, `quiz_job`, register in `J
+          OBS`.
+      68  - `core/sample_responses/` -- `questions__sample-1.json` and br
+          oken ones for replay tests.
+      69  - `config/settings.py`, `.env.example` -- `N_MC` (default 10, r
+          ange 1–20).
+
+● Update(_bmad-output\initiative-recall\epic-multiple-choice-results\story-multi
+        ple-choice-generation-and-quiz-screen-plan.md)
+  ⎿  Added 1 line, removed 1 line
+      81  - [ ] `lectures/models.py`, migration, `lectures/progress.py` -
+          - tables and store -- AC 1, 6, 7
+      82  - [ ] `lectures/services.py`, `core/jobs.py`, `config/settings.
+          py` -- start, claim, store, retry, stale, answer, skip, finish
+          -- AC 1, 2, 5, 6, 7
+      83  - [ ] `lectures/views.py`, urls, templates, CSS, JS -- the scre
+          en per wireframe 06 -- AC 4, 5, 7, 8
+      84 -- [ ] `lectures/test_quiz_*.py` -- the story's nine tests plus:
+         - claim test, no text in queue/logs/errors, one `AiCallLog` row 
+         -per request, escaping, no-real-calls guard, scoring guard -- al
+         -l ACs                                                          
+      84 +- [ ] `lectures/test_quiz_*.py` -- the story's nine tests plus:
+         + `test_option_order_saved_once_and_stable` (same order after tw
+         +o page loads and after a retake; key still points at the right 
+         +option), claim test, no text in queue/logs/errors, one `AiCallL
+         +og` row per request, escaping, no-real-calls guard, scoring gua
+         +rd -- all ACs                                                  
+      85  - [ ] `README.md`, headings file, `show_quiz` command -- AC 9
+      86 
+      87  **Acceptance Criteria:**
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The option-order rule is restored to the plan as rule 9, with its matrix row,
+  Code Map line and test; the plan is now in progress. I'm starting the pure
+  validator and the shuffle next. · summary
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● An existing test already checks every prompt file, and it caught my new one.
+  I'll read what it requires.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Models and migration are in place. Next are the progress store, services and
+  job. First I'm checking the build_review_list signature.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Stop Task
+  ⎿  cd "C:/Users/augus/OneDrive/Desktop/Himolde/IBE160/IBE160/productbrief
+     .md/G127-ajemba" && python - <<'EOF'
+     p="lectures/services.py"… · stopped
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The services edits landed. The jobs.py edit never ran, because my stray cat
+  waited on stdin. I'm applying it now.
+  Ran 6 shell commands (ctrl+o to expand)
+
+● I'm running the existing suite against the new code, and it's still going.
+  Once it's green I'll write the quiz tests.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Now the shared test helpers and the generation tests.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● The logout form in the header has its own CSRF token too, so I'll strip every
+  token form.
+
+  Ran 11 shell commands (ctrl+o to expand)
+
+● The full test run is still going in the background. Once it finishes I'll
+  launch the reviewer subagents against the staged diff.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● Monitor(Full test run result)
+  ⎿  Monitor started · task b9r0uxytk · timeout 5m
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Monitor "Full test run result" stream ended
+
+● 4 background agents launched (↓ to manage)
+   ├ Quick review lens
+   ├ Blind hunter review lens
+   ├ Edge-case hunter lens
+   └ Verification gap lens
+
+● All four reviewers are running in the background. I'm waiting for their
+  reports before triaging, and I won't change code in the meantime.
+
+✻ Churned for 27m 47s · done 5:22 PM
+
+● Agent "Edge-case hunter lens" finished · 2m 37s
+
+✻ Brewed for 1s · done 5:25 PM
+
+● Agent "Blind hunter review lens" finished · 2m 56s
+
+● Two reviewers are in; the quick lens and the verification-gap lens are still
+  running. I'm waiting for them before triage.
+
+✻ Baked for 1s · done 5:25 PM
+
+● Agent "Verification gap lens" finished · 2m 51s
+
+● Three of four reviewers have reported. The quick lens is still running. I'm
+  waiting for it before triage, as the workflow requires.
+
+✻ Sautéed for 2s · done 5:25 PM
+
+● Agent "Quick review lens" finished · 3m 55s
+
+● All four reviewers have reported. I'm triaging now. I'll patch the verified
+  issues and log the rest.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Part of that script edit left a dead function behind. I'm removing it.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+❯ Remove the unused function unusedMoveFocus from static/js/quiz.js if nothing  
+  calls it. Then show me the full review triage: every finding with its         
+  severity, and whether it was fixed, rejected or deferred, and why.            
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● unusedMoveFocus is gone and nothing referenced it. Now the remaining patch
+  tests.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● The \b became a literal backspace character. I'm fixing the regex.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Monitor(Full test run after review patches)
+  ⎿  Monitor started · task bo3e9irpl · timeout 5m 20s
+
+● Here is the full review triage you asked for. unusedMoveFocus is already
+  removed; a search finds no references. The full suite is re-running after the
+  patches.
+
+  Four reviewer subagents ran: quick, blind-hunter, edge-case-hunter and
+  verification-gap. They produced 33 findings after I merged duplicates: 0 high,
+  8 medium, 14 low, 4 false, 1 maybe-false and 6 rejected as intended or
+  pre-existing. The full table, with evidence, is in the plan's Review Triage
+  Log.
+
+  Fixed (13)
+
+  ┌─────┬──────────┬────────────────────────────┬───────────────────────────┐
+  │  #  │ Severity │          Finding           │         Why / fix         │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ ?q=² or question=² gave a  │ Now ASCII digits only, at │
+  │ 1   │ medium   │ 500 (isdigit() accepts     │  most 9. Test added. All  │
+  │     │          │ characters int() cannot    │ four lenses found it.     │
+  │     │          │ read)                      │                           │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ The page said "10          │                           │
+  │ 2   │ low      │ questions" while N_MC can  │ The text now reads N_MC.  │
+  │     │          │ be 1–20                    │                           │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ A double click on "Start   │ IntegrityError is caught. │
+  │ 3   │ medium   │ again" gave a 500 (unique  │  Test added.              │
+  │     │          │ index)                     │                           │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ Focus could be lost after  │ Focus is now skipped only │
+  │ 18  │ medium   │ "Try again" (htmx swap     │  for a poll that still    │
+  │     │          │ check)                     │ polls.                    │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │ 20  │ low      │ Weak wrong-answer wording  │ It now reads the result   │
+  │     │          │ test                       │ line only.                │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │ 21  │ low      │ The scoring guard ignored  │ New template guard, with  │
+  │     │          │ templates                  │ a failing example.        │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ Skip stored                │                           │
+  │ 23  │ medium   │ is_correct=False as a      │ score() now decides it.   │
+  │     │          │ literal (rule 1)           │                           │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │ Rule 7 guarded only the    │ The core question tests   │
+  │ 25  │ low      │ lectures tests             │ now block Gemini too, and │
+  │     │          │                            │  a guard checks it.       │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │ 27  │ low      │ "Try again" was shown      │ It now shows a plain      │
+  │     │          │ after 3 retries            │ message.                  │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │ 28  │ medium   │ Session log missing        │ I'm writing it last.      │
+  │     │          │ (CLAUDE.md)                │                           │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │     │          │                            │ Test added: with N_MC=5   │
+  │ 29  │ medium   │ N_MC untested              │ the prompt says 5 and a   │
+  │     │          │                            │ 10-question answer is     │
+  │     │          │                            │ refused.                  │
+  ├─────┼──────────┼────────────────────────────┼───────────────────────────┤
+  │ 30  │ medium   │ Marker forging via heading │ Test added.               │
+  │     │          │  and key terms untested    │                           │
+  └─────┴──────────┴────────────────────────────┴───────────────────────────┘
+
+  Deferred (3, in deferred-work.md)
+  - 5 (medium): Attempt.quiz and Answer.question are PROTECT, as AD-18.2 says.
+    Deleting a lecture that has attempts will fail, so epic-delete-report must
+    delete answers and attempts first.
+  - 13 (low): If the queue is down after the commit, the quiz stays in making
+    for 10 minutes. The Summary job has the same behaviour.
+  - 19 (maybe-false): The Skip button has its own hx-post inside a form with
+    hx-post, which may send two requests. I think htmx cancels the form submit,
+    but there is no browser test. One click in a real browser settles it.
+
+  Rejected (17)
+  - Intended, not defects:
+    - 4: Start again mid-attempt finishes the open attempt, as AD-18.5 says.
+    - 6: Question.summary_part is CASCADE, not the PROTECT the plan said.
+      PROTECT would block deleting any lecture with a quiz.
+    - 11: The quiz starts when its page opens (hx-trigger="load"). This is your
+      approved decision 3.
+    - 17: A skipped question hides the answer.
+    - 22: show_quiz is a local command with no user.
+  - False or impossible:
+    - 7: A ready lecture never leaves ready, so the redirect case cannot happen.
+    - 9: A ready quiz always has questions.
+    - 10: The language is validated when the summary is stored.
+    - 15: Every summary part has at least one slide.
+  - Low, and the fix would add complexity:
+    - 8, 12, 14, 16, 24, 26, 31, 32 and 33.
+
+  Next steps:
+  - The suite result is still pending. After it passes I'll mark the plan built
+    and write the session log. I won't commit, per CLAUDE.md.
+  - I haven't made any real Gemini call. After that I'll ask for your yes, with
+    the exact call count and which of your lectures to use.
+
+✻ Sautéed for 1h 5m 25s · done 5:35 PM
+
+❯ Yes, use my test lecture (the one from story 3.4 that is Ready, lecture 15 of 
+  tester4@example.com), with a cap of 12 requests. Show me all ten questions    
+  with their four options, the correct answer and the slide numbers, so I can   
+  check them as a nurse.                                                        
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Monitor "Full test run after review patches" stream ended
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● One real request was enough and the quiz is Ready. Now I'm printing all ten
+  questions for your nurse check.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● Story 4.2 is built and the plan is marked built. The full suite passes with
+  333 tests, and I made one real Gemini call, using 1 of your 12.
+
+  I did not run git add, commit or push. git diff shows the changes, and
+  tickets.toml is not marked, so you do that. I applied the new migration to
+  your db.sqlite3, because the quiz tables had to exist before I could make the
+  call.
+
+  Real run: lecture 15 (tester4, Ready, 5 parts) took 1 request. It used the
+  gemini-3.1-flash-lite model, prompt v1. The quiz is stored, so opening it or
+  retaking it makes no new call. .venv/Scripts/python manage.py show_quiz 15
+  prints this list again.
+
+  The ten questions (correct answer marked ✓)
+
+  #: 1
+  Part, slides: 1 Introduction, 1–3
+  Question: Why is hand hygiene important in healthcare?
+  A: It stops germs from spreading ✓
+  B: It reduces the cost of care
+  C: It makes hands look better
+  D: It helps workers walk faster
+  ────────────────────────────────────────
+  #: 2
+  Part, slides: 2 When to clean, 4
+  Question: When does the WHO say you must clean your hands?
+  A: Every time you eat lunch
+  B: After changing your shoes
+  C: Only after leaving the clinic
+  D: Before touching a patient ✓
+  ────────────────────────────────────────
+  #: 3
+  Part, slides: 2 When to clean, 4
+  Question: What is one time you must clean your hands?
+  A: After using the telephone
+  B: Before drinking some water
+  C: Before leaving the hospital
+  D: After touching body fluids ✓
+  ────────────────────────────────────────
+  #: 4
+  Part, slides: 3 Methods, 5–7
+  Question: When should you use an alcohol-based hand rub?
+  A: When you wear cloth gloves
+  B: When you have no water left
+  C: When your hands look clean ✓
+  D: When your hands look dirty
+  ────────────────────────────────────────
+  #: 5
+  Part, slides: 3 Methods, 5–7
+  Question: What should you use when your hands are visibly dirty?
+  A: Soap and clean water ✓
+  B: Cold water on its own
+  C: Dry paper towels only
+  D: Only alcohol hand rub
+  ────────────────────────────────────────
+  #: 6
+  Part, slides: 3 Methods, 5–7
+  Question: How long must you rub your hands when cleaning them?
+  A: Until they are fully dry ✓
+  B: For exactly ten seconds
+  C: Until they feel cold
+  D: For only five seconds
+  ────────────────────────────────────────
+  #: 7
+  Part, slides: 4 Gloves, 8–9
+  Question: What should you do before putting on gloves?
+  A: Rub lotion on your skin
+  B: Dry your gloves outside
+  C: Clean your hands well ✓
+  D: Touch the patient first
+  ────────────────────────────────────────
+  #: 8
+  Part, slides: 4 Gloves, 8–9
+  Question: Why should you care for your skin?
+  A: It stops germs from growing
+  B: It prevents hand infections
+  C: Dry skin smells very bad
+  D: Damaged skin is hard to clean ✓
+  ────────────────────────────────────────
+  #: 9
+  Part, slides: 4 Gloves, 8–9
+  Question: What is true about disposable gloves?
+  A: They are made of soft silk
+  B: They stay clean all day
+  C: They replace hand hygiene
+  D: They should never be reused ✓
+  ────────────────────────────────────────
+  #: 10
+  Part, slides: 5 Case practice, 10–12
+  Question: What makes good care happen?
+  A: Using the right method and time ✓
+  B: Working as fast as you can
+  C: Always wearing thick gloves
+  D: Ignoring the workplace rules
+
+  On question 10, the marked answer is A (right method and time).
+
+  Questions I would check first. I am not the nurse, so these are my guesses.
+  - Q8: B ("prevents hand infections") also looks right, so the marked answer
+    may be ambiguous.
+  - Q6: "Until they are fully dry" is vague. I expected a time such as 20–30
+    seconds, so check it against slides 5–7.
+  - Q2 and Q3: both ask about the same thing (when to clean your hands), and Q3
+    is loosely worded.
+  - Q10: very general.
+
+  The option order is shuffled and saved. The code does not edit questions, so
+  for any you reject, tell me and I'll adjust the prompt (v2).
+
+  Review
+
+  Four reviewer subagents gave 33 findings: 0 high, 8 medium, 14 low, 4 false, 1
+  maybe-false, 6 rejected as intended or pre-existing. I fixed 13 and deferred
+  3; the rest were rejected with reasons. The full table is in the plan's Review
+  Triage Log.
+
+  The deferred ones are in _bmad-output/initiative-recall/deferred-work.md. The
+  main one is that epic-delete-report must delete answers and attempts before a
+  lecture.
+
+  What is still yours to do
+
+  - The nurse check of the ten questions above.
+  - A browser test of the screen. I could not test keyboard use, focus after
+    "Check answer", 320 px width or large text, and one click on "Skip question"
+    must give one saved answer.
+  - Prompt v1 has not been evaluated; that comes in epic-evaluation.
+
+  The session log is .logs/augustina-ajemba/987-2026-12-06-17-42-20-flervalg-gen
+  erering-og-quizside.md, and issues.md is updated. I used date for the time.
+
+✻ Cogitated for 1m 31s · done 5:43 PM
+
+❯ My nurse check of the ten questions: the content is correct. Questions 4 and  
+  8 are ambiguous, because option B can also be defended in both. Question 6    
+  mixes hand rub and handwashing ("until dry" is right for hand rub). Questions 
+  2 and 3 overlap, and 10 is very general. I accept prompt v1 for now. Record   
+  my check and these findings in the session log and in deferred-work.md as     
+  input for the evaluation, without changing the code. Do not commit.           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Your nurse check is recorded in two places, and I changed no code, prompt or
+  tests. I didn't run git add or commit anything.
+
+  - Session log (.logs/augustina-ajemba/987-2026-12-06-17-42-20-flervalg-generer
+    ing-og-quizside.md): a new section "Sykepleiersjekk av spørsmålene" holds
+    your check. It says the content is correct and lists the findings for Q4,
+    Q8, Q6, Q2, Q3 and Q10. It also notes that prompt v1 is accepted for now.
+    The open item that said the check was still to do now points to this
+    section.
+  - deferred-work.md: one entry titled as input for epic-evaluation, with your
+    findings as evidence. It also lists ideas for a possible prompt v2 for the
+    evaluation to test (not decisions):
+    - one clearly right option, with wrong options that cannot be defended
+    - one method per question
+    - no repeated topics
+    - specific facts instead of general ones
+  - issues.md: the nurse-check item is now ticked off.
+
+✻ Cooked for 18s · done 5:45 PM
+
+※ recap: Story 4.2, the multiple choice quiz, is built, reviewed and passes 333 tests. The real Gemini run and your nurse check are recorded. Your next action is a manual browser test of the quiz screen, then committing the changes yourself. (turn off recaps in /config)
+
+❯ My manual test: run.py is running on branch story-4.2-quiz, but               
+  /lectures/12/quiz/choice/ gives a Django 404, and the 404 page lists only     
+  these patterns: home, lectures, status/lecture/<id>/, lectures/upload/,       
+  lectures/<id>/, lectures/<id>/summary/, lectures/<id>/retry/, accounts/. None 
+  of the quiz URLs exist. How can 333 tests pass if the quiz URLs are missing?  
+  Check git branch, git status and lectures/urls.py and config/urls.py, find    
+  the cause, and show it to me before you change anything. Do not commit.       
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● I found the cause, and it isn't in the code. The quiz URLs are on disk, and an
+  old server is answering port 8000. Nothing has been changed or stopped.
+
+  Branch and files
+
+  - Branch: story-4.2-quiz, with all my changes uncommitted, as you asked.
+  - lectures/urls.py: it contains the 7 quiz routes: <id>/quiz/choice/, start/,
+    retry/, answer/, skip/, next/ and again/.
+  - config/urls.py: it has status/quiz/<int:lecture_id>/ (quiz_status).
+  - URL resolution: a fresh Python process resolves quiz_choice for lecture 12
+    to /lectures/12/quiz/choice/ and quiz_status to /status/quiz/12/.
+
+  The cause
+
+  The 404 page you saw lists lectures/<id>/retry/ but no status/quiz/<id>/. That
+  is the URL set from before story 4.2. So the process that answered you is
+  running old code.
+
+  run.py starts manage.py runserver --noreload, so a server never reloads. It
+  keeps the code it loaded when it started.
+
+  Three runserver processes are all listening on port 8000:
+
+  ┌────────┬──────────────┬───────────────────────────┐
+  │  PID   │   Started    │           Code            │
+  ├────────┼──────────────┼───────────────────────────┤
+  │ 49888  │ 25 Nov 14:54 │ old, from before the quiz │
+  ├────────┼──────────────┼───────────────────────────┤
+  │ 110056 │ today 17:46  │ has the quiz              │
+  ├────────┼──────────────┼───────────────────────────┤
+  │ 13716  │ today 17:50  │ has the quiz              │
+  └────────┴──────────────┴───────────────────────────┘
+
+  Windows lets several processes listen on the same port, so nothing warned you.
+  A request went to the old process, 49888.
+
+  There are also old qcluster workers (PIDs 17452 and 40076) from 25 Nov, plus
+  the ones from today. A worker with old code does not know the quiz job. If one
+  of them picks up a quiz job, the quiz fails as "unknown job". This also
+  breaks the quiz in the browser.
+
+  Why 333 tests passed
+
+  The tests use Django's test client. It loads the current urls.py itself and
+  never talks to the running server on port 8000. The tests prove the code
+  works. They cannot see a stale process.
+
+  Proposed fix, for your OK
+
+  1. Stop every run.py window with Ctrl+C. If some do not stop, I kill the
+     leftover runserver and qcluster processes (PIDs above).
+  2. Check that port 8000 has no listeners (netstat).
+  3. Start a single python run.py, then open /lectures/15/quiz/choice/ (the
+     lecture with the stored quiz).
+
+  I can do step 1 and 2 for you, or you can do it yourself. Tell me which.
+
+  I could also add a check to run.py that refuses to start when port 8000 is
+  already in use. That would change code, so I won't do it unless you ask.
+
+✻ Cogitated for 36s · done 6:07 PM
+
+❯ I pressed Ctrl+C in my run.py windows. Now stop every leftover runserver and  
+  qcluster process of this project (show me the PIDs before you stop them, and  
+  stop only processes whose command line is this project's runserver, qcluster  
+  or run.py), then check with netstat that port 8000 is free.                   
+                                                                                
+  Then add the check to run.py: refuse to start, with a clear message, if port  
+  8000 is already in use, with a test. Also record this as a finding from my    
+  manual test: a runserver and qcluster started on 25 November at 14:54 were    
+  still running 11 days later, so stopping run.py did not stop its children in  
+  some case (probably VS Code or the terminal being closed). Note what you can  
+  find out about that case, and add it to deferred-work.md if it cannot be      
+  fixed now. Do not commit.                                                     
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Six matching processes, all from this project's run.py, runserver and
+  qcluster, are being stopped now, since they are the only matches. · summary
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● My edit script turned the \n escapes in the message strings into real
+  newlines. I'm fixing run.py now.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● I stopped the six leftover processes, and port 8000 is now free. run.py now
+  refuses to start when the port is already in use. I ran the 19 config tests,
+  including the new port-check tests, and they pass. I did not re-run the full
+  suite after this change. I did not commit.
+
+  Stopped processes. I listed them first and stopped only those whose command
+  line was this project's run.py, runserver or qcluster. They were PIDs 47972,
+  55524, 55076, 49888, 40076 and 17452, all started 25 Nov 14:54. Stopping the
+  launcher (47972) ended the other five by itself. After that, no matching
+  process was left and netstat showed no listener on port 8000.
+
+  The check in run.py. It is a connection test, not a bind test, because Windows
+  allows several servers to bind the same port. The test is in config/tests.py
+  (RunPyPortCheckTests). If the port is busy, run.py stops before migrate or any
+  child process, prints a message and exits with code 1:
+
+  ▎ Port 8000 is already in use, so Recall will not start. … Stop it first: 
+  ▎ press Ctrl+C in its window. To find it on Windows, run: netstat -ano | 
+  ▎ findstr :8000. Or start this one on another port: python run.py --port 8001
+
+  The new tests check four things:
+  - A listening port is detected and a free one is not.
+  - serve returns 1 and starts nothing.
+  - run.py as a real process exits with 1 on a busy port.
+  - A free port still starts as before.
+
+  I also changed one README sentence about a busy port.
+
+  The 11-day case.
+  - What I could establish: the launcher run.py itself never ended. Its parent
+    shell (PID 56180) was gone, so the terminal that started it had been closed.
+    Because run.py stayed alive, its children stayed alive too. The Windows job
+    object that kills the children works: killing the launcher ended all of
+    them.
+  - What I could not find out: which terminal it was (probably VS Code) and how
+    it was closed. No log exists.
+  - Not fixed: handling the console-close event in run.py cannot be proven
+    without reproducing the VS Code close by hand. I recorded that as the next
+    thing to try.
+  - Now noticed at the next start: a leftover server is caught by the new port
+    check.
+
+  The finding is in deferred-work.md, the session log (.logs/augustina-ajemba/98
+  7-2026-12-06-17-42-20-flervalg-generering-og-quizside.md) and issues.md.
+
+  Next, start python run.py once and open /lectures/15/quiz/choice/. That
+  lecture has the stored quiz.
+
+✻ Brewed for 2m 32s · done 6:24 PM
+
+※ recap: Story 4.2, the multiple choice quiz, is built, reviewed and tested, and the stale server on port 8000 is stopped with a port check added to run.py. Next, start python run.py once and open /lectures/15/quiz/choice/ to try the quiz in your browser. (turn off recaps in /config)
+
+❯ My manual browser test of story 4.2 passed: one question at a time, Skip      
+  moves exactly one question, keyboard works, 320 px and zoom work, Start again 
+  uses the same questions with no new AI call, and run.py refuses to start      
+  when port 8000 is busy.                                                       
+  1. Rerun the full test suite with .venv/Scripts/python manage.py test and     
+  show me the totals.                                                           
+  2. In deferred-work.md, mark finding 19 (Skip double request) as checked in a 
+  real browser on 2026-12-06. Check the time with date first.                   
+  3. Check: is there a link to the quiz from the lecture or summary page? Tell  
+  me yes or no and where. Do not change any code yet.                           
+     Do not commit. Do not read .env.                                           
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Monitor(Full test suite totals)
+  ⎿  Monitor started · task bw0qbzbsq · timeout 5m 30s
+
+● Items 2 and 3 are done. The full test run is still going, so I'm waiting for
+  its totals.
+
+✻ Baked for 23s · done 6:44 PM
+
+● Monitor "Full test suite totals" stream ended
+
+● 1. Full suite: 337 tests ran in 256 seconds and all passed (OK, no failures,
+     no errors). That is 4 more than the 333 before, and all 4 are the new
+     port-check tests for run.py. I did not commit.
+  2. deferred-work.md: the Skip double-request entry (finding 19) is now closed.
+     It says "Checked in a real browser on 2026-12-06 (18:42)": the Skip button
+     sends one request, and your manual test passed. The time comes from date,
+     which showed 18:42.
+  3. Link to the quiz: yes, but only one click deeper.
+     - Summary page: the tab row at the top of templates/lectures/summary.html
+       has a "Multiple choice" link (templates/lectures/_tabs.html, line 5). It
+       goes to /lectures/<id>/quiz/choice/.
+     - My lectures: the list has no direct quiz link. It only has the lecture
+       title (templates/lectures.html, line 8), which leads to the lecture page.
+       For a Ready lecture that page redirects to the Summary, and from there
+       you use the tab.
+     - Processing page: it only links to the Summary ("Open the summary"), not
+       to the quiz.
+
+     So the path is: My lectures, then the lecture title, then the "Multiple
+     choice" tab on the Summary. If you want a quiz link or button in the My
+     lectures row, tell me and I'll add it. I have not changed any code.
+
+✻ Baked for 4s · done 6:46 PM
