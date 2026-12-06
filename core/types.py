@@ -1,6 +1,7 @@
 """Shared shapes for the pure modules (AD-2.3, AD-21). Frozen dataclasses; no models, no network.
 
-Story 4.1 adds the other dataclasses (AnswerRecord, QuestionRecord, AttemptResult) to this file.
+Story 4.1 added QuestionRecord, AnswerRecord, AttemptResult and ReviewEntry. Only multiple choice
+exists in v1 (the fill-in and essay epics were dropped on 2026-11-25).
 """
 
 from dataclasses import dataclass
@@ -24,3 +25,43 @@ class SourceRef:
 
     def as_list(self):
         return list(self.slides)
+
+
+KIND_MC = "mc"
+
+
+@dataclass(frozen=True)
+class QuestionRecord:
+    """One quiz question as the pure modules see it. `correct` is the key of the right option."""
+
+    id: int
+    part_id: int
+    part_source: SourceRef
+    kind: str
+    correct: str
+
+
+@dataclass(frozen=True)
+class AnswerRecord:
+    """The student's answer to one question. `given=None` means the question was skipped."""
+
+    question_id: int
+    given: object
+
+
+@dataclass(frozen=True)
+class AttemptResult:
+    """`correct` of `total` questions; `wrong_ids` are the wrong, skipped and unvisited ones, in quiz order."""
+
+    correct: int
+    total: int
+    wrong_ids: tuple
+
+
+@dataclass(frozen=True)
+class ReviewEntry:
+    """One Review List entry: a Summary Part, its Source Reference and the questions that were wrong."""
+
+    part_id: int
+    source: SourceRef
+    question_ids: tuple

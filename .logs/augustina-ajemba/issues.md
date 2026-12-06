@@ -50,3 +50,6 @@
 - [x] 2026-11-25 [sjekkpunkt-3-5-justert-kutt](989-2026-11-25-15-26-39-sjekkpunkt-3-5-justert-kutt.md) — `tickets.toml` ikke oppdatert for droppede epic 7 og 8 (AC 4) (løst 2026-11-25)
 - [ ] 2026-11-25 [sjekkpunkt-3-5-justert-kutt](989-2026-11-25-15-26-39-sjekkpunkt-3-5-justert-kutt.md) — PRD §5.2/FR-26/SM-10/§8.3 og epic-evaluation sier fortsatt to testforelesninger og epic 7–8 i kuttet
 - [x] 2026-11-25 [sjekkpunkt-3-5-justert-kutt](989-2026-11-25-15-26-39-sjekkpunkt-3-5-justert-kutt.md) — frist: gammel Decision sier slutten av november, ny er 15. desember (løst 2026-11-25: ny Decision-linje, den gamle står igjen)
+- [ ] 2026-12-06 [poengberegning-og-repetisjonsliste](988-2026-12-06-15-52-13-poengberegning-og-repetisjonsliste.md) — ingen kode kaller `score`/`build_review_list` ennå; ingen test hindrer at en view regner score selv (story 2 kobler dem)
+- [ ] 2026-12-06 [poengberegning-og-repetisjonsliste](988-2026-12-06-15-52-13-poengberegning-og-repetisjonsliste.md) — story 2 må bygge `QuestionRecord`/`AnswerRecord` fra databasen (`part_source` fra `SummaryPart.source_refs`, `given=None` for hoppet over)
+- [ ] 2026-12-06 [poengberegning-og-repetisjonsliste](988-2026-12-06-15-52-13-poengberegning-og-repetisjonsliste.md) — story 4.1 er ikke markert ferdig i `tickets.toml` (brukeren gjør det)
