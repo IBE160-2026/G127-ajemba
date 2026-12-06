@@ -8,3 +8,4 @@ How processing works
 Prompts
 If you deploy this
 Using your own Gemini key
+Scoring

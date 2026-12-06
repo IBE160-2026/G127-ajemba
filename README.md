@@ -166,6 +166,15 @@ After an upload, the lecture is saved with the status **Processing** and a backg
 - **Known limit:** when you press Ctrl+C, django-q2 may print CRITICAL lines such as "reincarnated worker ... after sudden death" before it stops. The terminal sends Ctrl+C to the worker's own child processes too, and the worker restarts them for a moment. The result is correct: `run.py` stops, and the web app and the worker are gone. It only looks alarming.
 - **Windows:** django-q2 was tested on Windows 11 with Python 3.13. Result: [docs/django-q2-windows-test.md](docs/django-q2-windows-test.md).
 
+## Scoring
+
+The score and the Review List are plain Python in `core/scoring.py` and `core/review_list.py`. They use no database, no request and no AI, so a model can never cause a wrong score. Only multiple choice exists in v1.
+
+- **The score** is the number of right answers out of the number of questions in the quiz (`score`). A skipped question counts as wrong, and so does a question the student never reached. The denominator is never the number of answers given.
+- **The Review List** (`build_review_list`) has one entry per Summary Part that has at least one wrong, skipped or unvisited question, in the order of the parts, each with that part's Source Reference. If nothing is wrong, the list is empty.
+- **Bad input is an error.** An empty quiz, a repeated question, a question that is not multiple choice or has no correct key, an answer to a question that is not in the quiz, two answers to one question, an answer that is not text, a Review List result that does not fit the quiz, or one part with two different Source References raise `ValueError`, so a mistake in the calling code is never hidden as a score.
+- **One place for each rule.** No view or service computes a score itself. A test reads the imports and fails if these modules import models, the request or the network. Other tests copy the module, break one rule on purpose, and check that the rule tests then fail.
+
 ## Prompts
 
 The prompts for the AI are plain files in the `prompts/` folder (now `prompts/summary.md`). Each file starts with a header that has a version number and a changelog line, and each asks the AI for plain language: short sentences, common words, no unexplained jargon, for a student who reads in a second language. The slides are sent between random markers, and the prompt says that marked text is data and never instructions. Only `core/ai_client.py` loads the prompt files. When you change a prompt, raise its version and write a changelog line.

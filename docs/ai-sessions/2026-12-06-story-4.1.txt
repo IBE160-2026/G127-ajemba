@@ -1,0 +1,511 @@
+ ▐▛███▛█   Claude Code v2.1.337
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\Himolde\IBE160\IBE160\productbrief.md\G127-aj…
+
+
+❯ /login                                                                        
+  ⎿  Login successful
+
+❯ Run bmad-build for the story "Scoring and Review List as pure code" in        
+  _bmad-output/initiative-recall/epic-multiple-choice-results/ (GitHub issue    
+  #25). Run the review step with a reviewer subagent before you finish.         
+                                                                                
+  Scope after my checkpoint decision on 25 November: v1 has multiple choice     
+  only. Fill-in-the-gaps and essay (epics 7 and 8) are dropped, so build        
+  scoring for multiple choice only and do not add code for the dropped quiz     
+  types.                                                                        
+                                                                                
+  This is pure code: no database, no Django models, no AI calls and no network, 
+  following the import-boundary rules for pure modules in core/. Put the        
+  shared dataclasses in core/types.py as story 3.3 noted. Skipped questions     
+  count as wrong. Show in the tests that the rules really work, for example by  
+  breaking a rule on purpose and seeing the test fail.                          
+                                                                                
+  Follow CLAUDE.md: never git add, commit or push. Never read .env. Use         
+  .venv/Scripts/python for every Python command. Check the clock with date      
+  before writing a time in the session log.                                     
+
+● Skill(bmad-build)
+  ⎿  Loaded skill
+
+  Read 2 files, ran 3 shell commands (ctrl+o to expand)
+
+● Ticket 4.1 is resolved, the tree is clean, and the branch is right. Next I'm
+  reading the planning step.
+
+  Read 1 file, ran 5 shell commands (ctrl+o to expand)
+
+● Write(_bmad-output\initiative-recall\epic-multiple-choice-results\story-scorin
+       g-and-review-list-as-pure-code-plan.md)
+  ⎿  Wrote 83 lines to _bmad-output\initiative-recall\epic-multiple-choice-
+     results\story-scoring-and-review-list-as-pure-code-plan.md
+       1 ---
+       2 title: 'Scoring and Review List as pure code'
+       3 type: 'feature'
+       4 ticket: '1'
+       5 created: '2026-12-06'
+       6 status: 'draft'
+       7 baseline_revision: '1434854e0e7ef758f50dbca3442e31777c3d7f07'
+       8 route: 'full'
+       9 route_source: 'auto'
+      10 risk: 'high'
+     … +73 lines (ctrl+o to expand)
+
+● The plan is written, and it needs your approval before I write any code.
+
+  Plan: _bmad-output/initiative-recall/epic-multiple-choice-results/story-scorin
+  g-and-review-list-as-pure-code-plan.md (status draft, risk high because a
+  wrong score is the product's core failure, about 900–1300 tokens)
+
+  What it builds
+  - core/types.py gets QuestionRecord, AnswerRecord, AttemptResult, ReviewEntry
+    and KIND_MC.
+  - core/scoring.py has one entry function, score(questions, answers).
+    - The denominator is the number of questions.
+    - A skipped or unvisited question counts as wrong.
+    - Bad input raises ValueError.
+  - core/review_list.py has one entry function, build_review_list(questions, 
+    result). It groups wrong answers by Summary Part, one entry per part,
+    ordered by ascending part_id.
+  - core/test_scoring.py holds the seven tests named in the story. It also holds
+    mutation tests: each copies the module source, breaks one rule, and must
+    fail the same checks the real module passes. The mutations are denominator =
+    len(answers), skip counted as right, no duplicate check, one entry per
+    question, and unsorted order.
+  - The import-boundary test covers both modules.
+  - There is a "Scoring" README section, plus its heading in
+    docs/required_readme_headings.txt.
+
+  Where I departed from the story text
+  1. kind: the story says mc, fill and essay. Following your cut, only mc is
+     accepted, and other values raise ValueError. The field stays so later quiz
+     types fit.
+  2. ReviewEntry: this is a fourth dataclass. AD-2.3 lists four, and the story
+     names only three.
+  3. part_source: this field sits on each question, so the module needs no
+     lookup to give each entry the part's Source Reference.
+
+  How I'll run it: I'll implement directly with no coding subagent, since you
+  asked for a subagent only on review. After the tests pass, a reviewer subagent
+  runs the review. Then I'll run date and write the session log and issues.md
+  entry. I will not run git add, commit or push.
+
+  Choose one:
+  - Approve and continue: I implement in this session.
+  - Approve and stop: the plan goes to ready-for-dev for a fresh session.
+  - Review plan: tell me what to change.
+
+✻ Worked for 1m 19s · done 3:43 PM
+
+❯ Approve and continue                                                          
+
+  Read 1 file, ran 4 shell commands (ctrl+o to expand)
+
+● The new tests and the core and config suites pass. Next is the full suite,
+  then the diff for the reviewer.
+
+  Ran 4 shell commands (ctrl+o to expand)
+
+● 4 background agents launched (↓ to manage)
+   ├ Blind Hunter review
+   ├ Edge Case Hunter review
+   ├ Verification Gap review
+   └ Intent Alignment audit
+
+● Background command "cd "C:/Users/augus/OneDrive/Desktop/Himolde/IBE160/IBE160/
+  productbrief.md/G127-ajemba" && .venv/Scripts/python manage.py test 2>&1 |
+  grep -E "^Ran|^OK|FAIL|ERROR"; git status --short; git diff --stat; sed -n
+  1,60p _bmad/render/bmad-build/g127-ajemba-045f2796943f/ca0792cb97d3278c35dd/st
+  ep-04-review.md" completed (exit code 0)
+
+  Read 1 file (ctrl+o to expand)
+
+● The full suite passed: 227 tests, OK. I'm now waiting for the four reviewer
+  subagents to report.
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● The four reviewers are still running. I'll triage once they've all reported.
+
+✻ Brewed for 4m 15s · done 3:49 PM
+
+› Message from general-purpose
+  No verification gaps found.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Agent "Verification Gap review" finished · 14s
+
+● Verification-gap lens found no gaps. The other three reviewers are still
+  running.
+
+✻ Cogitated for 3s · done 3:49 PM
+
+› Message from general-purpose
+  **Intent-alignment audit: story 4.1 scoring and Review List**
+
+  **(1) Defensible readings of the intent**
+
+  - **A. Pure-function layer only.** The deliverable is two importable pure
+  modules, `core/scoring.py` and `core/review_list.py`, plus the dataclasses.
+  The intent's first sentence ("must never come from a model, a view or a row
+  count") is the motivation. Enforcement is by structure: the logic lives in one
+  place, has no I/O imports, and is proved by function-level tests.
+  - **B. Pure layer plus a guarantee about callers.** "Never from a view or
+  model" means the story must also make sure no view, model or DB query can
+  produce a score. That could mean an enforced single owner of the rule, a guard
+  against other code computing scores, or the wiring itself. "Scoring does not
+  exist yet" would then mean no scoring path exists anywhere, including the one
+  a user reaches.
+  - **C. End-to-end behaviour.** The score and Review List are actually produced
+  for a student from stored questions and answers. That would mean a call site,
+  DB-to-dataclass adapters and a rendered result. The Never list rules out
+  views, templates, models and migrations, so this reading is weak for this
+  story.
+  - **D. Mutation proof of rules.** "Tests must prove rules by mutation" can
+  mean (i) real-module checks plus mutated copies of the module that must fail
+  those checks, or (ii) a mutation tool run over the repo. The wording "a copy
+  of the module with one rule broken" points to (i).
+
+  **(2) Reading the diff implements**
+
+  The diff implements A, with a limited slice of B and D(i).
+
+  - **`core/scoring.py`:** `score(questions, answers)` returns an
+  `AttemptResult`.
+    - The denominator is `len(questions)`.
+    - A `None` answer or a missing answer counts as wrong.
+    - It raises `ValueError` for an empty quiz, a duplicate question id, an
+  unknown question id, a duplicate answer, and a non-MC kind.
+  - **`core/review_list.py`:** `build_review_list(questions, result)` groups
+  `wrong_ids` by `part_id`, sorts by part, and uses the part's `part_source`. It
+  takes the wrong ids from the `AttemptResult` and does not re-judge answers.
+  - **`core/types.py`:** `QuestionRecord`, `AnswerRecord`, `AttemptResult` and
+  `ReviewEntry`, all frozen, and `KIND_MC`. There is no fill-in or essay code.
+  - **Tests (`core/test_scoring.py`):**
+    - The rules are written as `check_*` functions.
+    - The real modules pass them.
+    - Source-text mutants (`load_mutant`, via `exec` of modified source) must
+  fail the relevant checks.
+    - Import-purity tests reuse `find_import_violations` and
+  `project_python_files` from `core/tests.py`.
+    - One AST test asserts that only these modules define functions named
+  `score` or `build_review_list`.
+  - **README:** a "Scoring" section plus a heading added to
+  `required_readme_headings.txt`.
+  - **Not touched:** views, templates, models, migrations, and git.
+
+  **(3) Where the intent's expectations and the diff diverge**
+
+  **Surface the intent's expectations live at**
+  - The first sentence of the intent is about the whole system's output: no
+  wrong score from a model, a view or a row count. That is a claim about every
+  place a score could be produced or shown, namely views, models and queries.
+  - The intent also says scoring "does not exist yet", which implies a
+  system-level capability.
+
+  **Surface the diff and tests exercise**
+  - Only the pure-function surface. Hand-built `QuestionRecord` and
+  `AnswerRecord` objects go into `score` and `build_review_list`, and the tests
+  check the returned dataclasses.
+  - Nothing in the app calls `score` or `build_review_list`. A grep of `*.py`
+  finds `score` or `review_list` only in these new files and in `core/tests.py`.
+  There, the `PURE_MODULES` set already listed `scoring` and `review_list`.
+  - Nothing converts DB rows or models into `QuestionRecord` or `AnswerRecord`.
+  - No test shows that a view or model cannot compute a score itself. The AST
+  ownership test only forbids another function named `score` or
+  `build_review_list`. A view with an inline `correct / len(answers)` would pass
+  every test.
+  - The README states "No view or service computes a score itself" and "A test
+  reads the imports and fails if these modules import models". The first claim
+  is only a convention. The second is true, but it checks the inbound direction
+  (these modules do not import models). It does not check that callers use these
+  modules.
+  - The mutation tests mutate source text of the two modules and run the checks
+  against the mutant function. This is reading D(i) and is consistent with the
+  intent's wording. One mutant, `test_mutant_skipped_alone_counts_as_right`,
+  ends in `and False`. It only requires that some check fails, not a particular
+  one beyond `check_skipped_and_unvisited_are_wrong`. Several other mutants
+  (`wrong_answer_counts_as_right`, `empty_quiz_accepted`,
+  `lists_right_answers_too`) assert only that some check failed, not which one.
+
+  **Behaviours the tests exercise beyond the intent's listed rules**
+  - Non-MC kind raises `ValueError`. This is consistent with "multiple choice
+  only" but is not one of the listed bad-input cases.
+  - `review_list` raises `ValueError` when `result` names an unknown question.
+  - A `None` answer is treated as skipped. This relies on `given=None` being a
+  sentinel, and `given` is typed `object`.
+
+  **Divergence in short:** the intent's motivating guarantee sits at the system
+  boundary, where views, models and DB counts live. The diff's changes and tests
+  sit entirely inside the isolated pure modules and their dataclass inputs. The
+  boundary-level guarantee is left to convention and to future wiring, which
+  the Never list excludes from this story.
+
+  **Relevant files** (all under `C:\Users\augus\OneDrive\Desktop\Himolde\IBE160\
+  IBE160\productbrief.md\G127-ajemba\`):
+  - `core\scoring.py`
+  - `core\review_list.py`
+  - `core\types.py`
+  - `core\test_scoring.py`
+  - `core\tests.py` (existing import-rule helpers)
+  - `README.md`
+  - `docs\required_readme_headings.txt`
+
+✻ Cooked for 1s · done 3:49 PM
+
+● Agent "Intent Alignment audit" finished · 25s
+
+› Message from general-purpose
+  N = min(floor(sqrt(18.84) + 1), 10) = 5, from 19,289 bytes, which is about
+  18.84 kB. I read the diff and found 10 issues.
+
+  - **README and heading-file order:** `docs/required_readme_headings.txt`
+  appends "Scoring" last, after "Using your own Gemini key". The README puts the
+  "Scoring" section before "Prompts". If a test checks heading order, they
+  disagree. If it checks only that each heading is present, the list is still
+  misleading. Either put the headings in the same order or confirm order is not
+  checked.
+  - **Duplicate part ids in `build_review_list`:**
+    - It builds `by_id` from `questions` without checking for duplicate ids,
+  which `score` does check. A repeated id is silently overwritten.
+    - A repeated id in `result.wrong_ids` yields duplicate `question_ids` in a
+  `ReviewEntry`.
+    - There is no test for either case. The README's "bad input is an error"
+  promise covers `score` only.
+  - **Same `part_id` with different sources:** `ReviewEntry` uses
+  `wrong[0].part_source`. If two questions share a `part_id` but carry different
+  `SourceRef`s, one source is silently dropped. This should raise or be
+  documented, and a test should cover it.
+  - **Silent wrong answers:**
+    - `given` is typed `object`, and `QuestionRecord` has no list of valid
+  options.
+    - A malformed answer, such as lowercase "a", "Z", or a non-string, is
+  counted as simply wrong. The README says bad input is never hidden as a score.
+    - `correct=None` or `correct=""` on a question is also never validated.
+    - Either validate against the options or state that this is out of scope.
+  - **Generators are not supported:** `score` and `build_review_list` iterate
+  `questions` more than once and use `not questions`. A generator would be
+  exhausted or wrongly treated as non-empty. Neither the docstrings nor the
+  README say a list or tuple is required.
+  - **Error messages carry no context:** the messages ("duplicate question id",
+  "answer for an unknown question") omit the offending id or kind. This makes
+  debugging harder when the error comes from calling code. The tests only check
+  the exception type, so a wrong branch could raise and still pass.
+  `check_bad_input_raises` has the same weakness: each of its five cases would
+  pass if the wrong `ValueError` fired.
+  - **Mutation tests are uneven:**
+    - `test_mutant_skipped_alone_counts_as_right` uses the precedence-dependent
+  replacement `... or ... not in (None, correct) and False`. It is hard to read
+  and its intent is unclear. A plain `given.get(question.id) !=
+  question.correct` would show the same thing.
+    - `test_mutant_wrong_answer_counts_as_right`,
+  `test_mutant_empty_quiz_accepted` and `test_mutant_lists_right_answers_too` do
+  not assert which check failed. They would pass if the mutant were caught for
+  the wrong reason.
+    - No mutants cover the unsupported-kind, unknown-question-id, or the
+  `ValueError("result names an unknown question")` guard.
+  - **Thin positive tests:**
+    - `test_all_right_and_all_wrong` checks only `.correct`, not `total` or
+  `wrong_ids`.
+    - `test_dataclasses_are_frozen` covers only `AttemptResult`, not
+  `QuestionRecord`, `AnswerRecord` or `ReviewEntry`.
+    - Nothing tests a part with several wrong questions that include skipped and
+  unvisited ones.
+    - Nothing tests an answer whose `given` is not a string.
+    - Nothing tests a result built by hand that disagrees with the quiz, such as
+  `correct`/`total` not matching `wrong_ids`.
+  - **Hard-coded `"mc"` kind:** `score` rejects anything but `KIND_MC` with a
+  `ValueError`. That is a deliberate choice, but the README never says
+  "unsupported kind" is an error. The README's list of bad inputs omits it,
+  though the tests cover it.
+  - **Coupling in the tests:** `core/test_scoring.py` imports
+  `find_import_violations` and `project_python_files` from `core.tests`. The
+  `test*`/`evaluation/` exclusion in
+  `test_ad2_only_the_pure_modules_define_the_entry_functions` is a name-based
+  heuristic. A non-test file named `test_helpers.py` could define `score`
+  unnoticed. `load_mutant` uses `exec` on file source with a hard-coded
+  `__package__`, so it breaks if the module layout changes.
+  - **Missing type hints and docs on the data classes:** `QuestionRecord.kind`
+  is a bare `str`, `AnswerRecord.given` is `object`, and
+  `AttemptResult.wrong_ids` is a bare `tuple`. There are no hints and no
+  documented element types such as `tuple[int, ...]`. The `types.py` module
+  docstring says the fill-in and essay epics were dropped, but nothing records
+  how a later kind would plug in.
+
+✻ Cooked for 1s · done 3:49 PM
+
+● Agent "Blind Hunter review" finished · 33s
+
+› Message from general-purpose
+  [
+  {"location":"core/scoring.py:103-121","trigger_condition":"answers is None (or
+  questions is a one-shot iterator such as a
+  generator)","guard_snippet":"questions = list(questions); answers =
+  list(answers) if answers is not None else []  # or raise ValueError for
+  None","potential_consequence":"TypeError, not the documented ValueError. A
+  generator quiz is consumed by the key loop, so len() and the final iteration
+  see nothing."},
+  {"location":"core/scoring.py:126","trigger_condition":"given is a string that
+  differs from correct only by case or whitespace (\"a\" vs
+  \"A\")","guard_snippet":"normalise both sides, or reject keys that are not
+  exact option keys with ValueError","potential_consequence":"A right answer in
+  a different shape is silently scored wrong."},
+  {"location":"core/scoring.py:103-113","trigger_condition":"question.correct is
+  None or an empty string","guard_snippet":"if not isinstance(question.correct,
+  str) or not question.correct: raise ValueError(\"missing correct
+  key\")","potential_consequence":"A question with no right key can never be
+  answered correctly, and nothing is raised."},
+  {"location":"core/review_list.py:146","trigger_condition":"questions contains
+  duplicate ids","guard_snippet":"if len(by_id) != len(questions): raise
+  ValueError(\"duplicate question id\")","potential_consequence":"The dict
+  silently keeps the last question. The wrong part or Source Reference is
+  listed."},
+  {"location":"core/review_list.py:148-151","trigger_condition":"result.wrong_id
+  s repeats an id","guard_snippet":"if len(set(result.wrong_ids)) !=
+  len(result.wrong_ids): raise ValueError(\"duplicate wrong
+  id\")","potential_consequence":"The same question_id appears twice in a
+  ReviewEntry."},
+  {"location":"core/review_list.py:148-151","trigger_condition":"hand-built or
+  stale result: wrong_ids names a question that was answered right, or is out of
+  quiz order","guard_snippet":"order by questions index: wrong = [q for q in
+  questions if q.id in set(result.wrong_ids)]; also check result.total ==
+  len(questions)","potential_consequence":"The Review List shows right answers
+  or an unstable order. The scoring rule is silently bypassed."},
+  {"location":"core/review_list.py:153","trigger_condition":"two wrong questions
+  in one part carry different part_source values","guard_snippet":"if
+  len({q.part_source for q in wrong}) > 1: raise ValueError(\"part has
+  inconsistent source\")","potential_consequence":"Only wrong[0].part_source is
+  used. The other questions' Source Reference is dropped without a signal."},
+  {"location":"core/review_list.py:152-155","trigger_condition":"part_id values
+  of mixed or non-orderable types (int and
+  str)","guard_snippet":"sorted(grouped.items(), key=lambda item: item[0]) after
+  validating part_id is int","potential_consequence":"TypeError from sorted()
+  instead of ValueError."},
+  {"location":"core/test_scoring.py:436","trigger_condition":"a module outside
+  the two owners defines score or build_review_list in a file whose name starts
+  with \"test\"","guard_snippet":"skip only exact names tests.py and test_*.py
+  inside test folders, or whitelist test_scoring.py
+  explicitly","potential_consequence":"The one-place-for-each-rule test misses a
+  duplicate definition in any file named test*.py."},
+  {"location":"core/test_scoring.py:336-346","trigger_condition":"mutant source
+  raises a non-AssertionError such as ValueError or TypeError inside a
+  check","guard_snippet":"except Exception:
+  failed.append(check.__name__)","potential_consequence":"A crashing mutant
+  escapes as an error rather than a detected failure. The mutation test is
+  fragile."},
+  {"location":"core/test_scoring.py:366-371","trigger_condition":"mutant
+  replacement ends in 'and False' by operator precedence","guard_snippet":"use a
+  clear mutant: \"question.id not in given\"","potential_consequence":"The
+  mutant does not model 'skipped counts as right'. The test can pass for the
+  wrong reason."},
+  {"location":"core/test_scoring.py:213-263","trigger_condition":"no check
+  covers non-mc kind in review_list, a wrong answer value that is not None, or
+  an answer given as a non-string","guard_snippet":"add a check for a wrong
+  non-None answer with an unvisited question","potential_consequence":"Some rule
+  mutations survive, so the mutation proof is incomplete."},
+  {"kind":"claim","confidence":"medium","location":"core/review_list.py:153","tr
+  igger_condition":"One Review List entry per Summary Part 'with the part's own
+  Source Reference'","guard_snippet":"It takes wrong[0].part_source for the
+  whole group. It never checks that the group's questions
+  agree.","potential_consequence":"If question records carry differing sources
+  for one part, the entry shows the first one's. A reader trusting the claim
+  would see no error."},
+  {"kind":"claim","confidence":"medium","location":"core/review_list.py:144-155"
+  ,"trigger_condition":"'Bad input raises ValueError; never a silent guess'.
+  README: 'one place for each rule'","guard_snippet":"Only an unknown id in
+  result.wrong_ids raises. Duplicate questions and duplicate wrong ids pass
+  silently, and the module trusts result without checking it against
+  questions.","potential_consequence":"Bad calling code is hidden in the Review
+  List. The README says a mistake in calling code is never hidden."},
+  {"kind":"claim","confidence":"low","location":"core/test_scoring.py:431-439","
+  trigger_condition":"'only these two modules define the entry names
+  project-wide' (AC 6)","guard_snippet":"Files whose name starts with 'test',
+  and the evaluation/ folder, are skipped. Only directories with __init__.py are
+  scanned.","potential_consequence":"A duplicate score() in a test-named file
+  or a non-package folder goes undetected."},
+  {"kind":"claim","confidence":"low","location":"core/scoring.py:126","trigger_c
+  ondition":"Design note: 'right is given is not None and given ==
+  correct'","guard_snippet":"The code computes the inverse, wrong when given is
+  None or given != correct. This is equivalent, but given == correct can be True
+  for non-string equal values such as 1 == True.","potential_consequence":"A
+  non-string given can match a correct key by Python equality."}
+  ]
+
+● All four lenses have reported. I'm triaging the findings. The real ones are
+  missing guards in review_list, unchecked correct and given values, and weak
+  mutation tests. I'll patch those.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Agent "Edge Case Hunter review" finished · 37s
+● That failure is a stale mutation target: my message change broke the
+  exact-match string, and the loader caught it as designed. I'll fix the string.
+
+  Read 1 file, ran 6 shell commands (ctrl+o to expand)
+
+● I'm writing the session log and the issues.md entries while the full test
+  suite finishes.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● The full suite is still running. I'll finish up when its notification arrives.
+
+✻ Sautéed for 7m 24s · done 3:52 PM
+
+● Background command "cd "C:/Users/augus/OneDrive/Desktop/Himolde/IBE160/IBE160/
+  productbrief.md/G127-ajemba" && .venv/Scripts/python manage.py test 2>&1 |
+  grep -E "^Ran|^OK|FAILED"" completed (exit code 0)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Story 4.1 is built and the full suite passes (231 tests, OK, 0 failures).
+  Nothing is staged, committed or pushed, per CLAUDE.md. The plan is at built,
+  and you decide when to mark the ticket done.
+
+  What was added
+  - core/types.py: QuestionRecord, AnswerRecord, AttemptResult, ReviewEntry and
+    KIND_MC, all frozen.
+  - core/scoring.py: score(questions, answers).
+    - The denominator is the number of questions.
+    - Skipped and unvisited questions count as wrong.
+    - Bad input raises ValueError.
+  - core/review_list.py: build_review_list(questions, result) gives one entry
+    per Summary Part, sorted by part, with the part's Source Reference. The list
+    is empty when nothing is wrong.
+  - core/test_scoring.py: the story's named tests, the import-boundary test, and
+    mutation tests. Each mutation test copies the module source, breaks one
+    rule, and the rule checks must then fail. A mutation target that no longer
+    matches the source also fails the test, which happened once while I was
+    editing and was caught.
+  - README: a new "Scoring" section, plus its heading in
+    docs/required_readme_headings.txt.
+
+  Review: four reviewer subagents read the diff. They raised 0 high, 6 medium
+  and 5 low findings, and I patched all the medium ones and the relevant low
+  ones.
+  - Examples of what they caught: build_review_list accepted duplicate ids and
+    parts with conflicting sources, score accepted a missing correct key, and
+    the mutation harness missed crashing mutants.
+  - What I rejected: the rest, each with a reason in the plan's Review Triage
+    Log.
+
+  Where I departed from the story text
+  - kind accepts only mc, not mc/fill/essay, because of your 25 November cut.
+  - ReviewEntry is a fourth dataclass.
+  - part_source sits on each question.
+
+  Open items (in the session log and issues.md)
+  - Nothing calls score or build_review_list yet, and no test stops a view from
+    computing a score inline. The test that only these two modules define the
+    entry functions is the only guard until story 2 wires them in.
+  - Story 2 must build the records from the database. That means part_source
+    from SummaryPart.source_refs, and given=None for a skipped question.
+  - Story 4.1 is not marked done in tickets.toml. I did not run tickets.py mark.
+
+  The plan is _bmad-output/initiative-recall/epic-multiple-choice-results/story-
+  scoring-and-review-list-as-pure-code-plan.md. The session log is .logs/augusti
+  na-ajemba/988-2026-12-06-15-52-13-poengberegning-og-repetisjonsliste.md. Run
+  git diff and git status to review before you commit.
+
+✻ Baked for 10s · done 3:54 PM
