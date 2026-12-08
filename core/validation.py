@@ -37,11 +37,14 @@ def _text(value, limit, reason, part):
     return value.strip()
 
 
-def validate_summary(output, page_texts):
+def validate_summary(output, page_texts, check_terms=True):
     """Return the checked Summary as plain dicts, or raise ValidationFailed.
 
     `page_texts` is the extracted text of each slide in order, so its length is the page count.
     Result: {"language", "parts": [{"order", "heading", "text", "source_refs", "key_terms": [...]}]}.
+
+    `check_terms=False` skips only the "key term appears in the slides" rule, for the Example Lecture data
+    file, which holds no slide text. AI output is always checked with it.
     """
     page_count = len(page_texts)
     if not isinstance(output, dict) or set(output) != {"language", "parts"}:
@@ -72,7 +75,7 @@ def validate_summary(output, page_texts):
                 raise ValidationFailed("structure", number)
             name = _text(term["term"], MAX_TERM, "term", number)
             explanation = _text(term["explanation"], MAX_EXPLANATION, "explanation", number)
-            if normalize_text(name) not in lecture_text:
+            if check_terms and normalize_text(name) not in lecture_text:
                 raise ValidationFailed("term_not_in_lecture", number)
             checked_terms.append({"term": name, "explanation": explanation})
         checked.append(

@@ -22,7 +22,7 @@ from core import jobs
 
 from . import services
 from .models import AiCallLog, Lecture, PageText
-from .tests import GOOD_LINE, mask_tokens, pdf_bytes, upload_file
+from .tests import GOOD_LINE, mask_tokens, pdf_bytes, upload_file, with_fake_key
 
 BASE_DIR = Path(django_settings.BASE_DIR)
 
@@ -93,6 +93,7 @@ class SetStatusAndJobTests(Base):
             jobs.enqueue("unknown", 1)
         self.assertEqual(jobs.run_job(jobs.SUMMARY, "5"), None)  # a text id is refused, nothing runs
 
+    @with_fake_key
     def test_upload_queues_the_job_with_the_lecture_id(self):
         services.acknowledge_notice(self.user)
         with self.captureOnCommitCallbacks(execute=True):
@@ -248,6 +249,7 @@ class AiBudgetTests(Base):
         for _ in range(count):
             AiCallLog.objects.create(user=user, task="summary", local_day=services.local_today())
 
+    @with_fake_key
     def test_ad23_job_not_queued_when_ai_budget_used_up(self):
         """AC 9: per-user budget and global ceiling, for a new upload and for a retry."""
         services.acknowledge_notice(self.user)

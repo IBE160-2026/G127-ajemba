@@ -29,6 +29,7 @@
     </nav>
   </header>
   <main class="{% block main_class %}{% endblock %}">
+    {% if lecture.is_example %}{% include "_demo_banner.html" %}{% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

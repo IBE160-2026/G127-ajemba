@@ -67,6 +67,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.context_processors.ai_key",
             ],
         },
     },
@@ -150,6 +151,9 @@ LOGGING = {
     },
     "root": {"handlers": ["console", "file"], "level": "INFO"},
 }
+
+# The reviewed Example Lecture of Demo Mode (AD-10.1). Loaded by "manage.py load_example".
+EXAMPLE_LECTURE_FILE = env.str("EXAMPLE_LECTURE_FILE", default=str(BASE_DIR / "example_lecture.json"))
 
 # Upload checks (AD-20, FR-3, FR-4).
 UPLOAD_MAX_BYTES = 10 * 1024 * 1024

@@ -137,6 +137,11 @@ def upload_file(content, name="slides.pdf"):
     return SimpleUploadedFile(name, content, content_type="application/pdf")
 
 
+# An upload needs a key (story 5.1). These tests set a made-up one; no job runs in them.
+with_fake_key = override_settings(GEMINI_API_KEY="fake-test-key-not-real-0123456789", GEMINI_KEY_PRESENT=True)
+
+
+@with_fake_key
 class UploadTests(TestCase):
     def setUp(self):
         self.user = make_user("a@example.com")
@@ -311,6 +316,7 @@ def utc(year, month, day, hour, minute=0):
     return datetime(year, month, day, hour, minute, tzinfo=dt_timezone.utc)
 
 
+@with_fake_key
 class NoticeAndLimitBase(TestCase):
     def setUp(self):
         self.user = make_user("a@example.com")

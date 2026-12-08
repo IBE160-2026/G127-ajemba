@@ -1,3 +1,5 @@
+from functools import wraps
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -22,6 +24,7 @@ from .services import (
     get_lecture_for_write,
     get_quiz_page,
     get_summary,
+    is_example_lecture,
     next_question,
     notice_is_current,
     reap_stale,
@@ -34,7 +37,23 @@ from .services import (
 )
 
 
-@login_required
+def login_required_unless_example(view):
+    """Every lecture page needs a login, except those of the Example Lecture (AD-8.5). This only opens
+    the door to the view: the view still asks the services, which refuse every write on the example."""
+    guarded = login_required(view)
+
+    @wraps(view)
+    def wrapper(request, lecture_id):
+        if not is_example_lecture(lecture_id):
+            return guarded(request, lecture_id)
+        response = view(request, lecture_id)
+        response["Cache-Control"] = "no-store"  # Back must not show an old state of the demo quiz
+        return response
+
+    return wrapper
+
+
+@login_required_unless_example
 def lecture_detail(request, lecture_id):
     """The Processing page while the lecture is processing or failed (AD-11). The Summary page
     replaces the Ready part in story 3.4."""
@@ -45,10 +64,10 @@ def lecture_detail(request, lecture_id):
     return render(request, "lectures/detail.html", {"lecture": lecture, "poll_seconds": settings.POLL_SECONDS})
 
 
-@login_required
+@login_required_unless_example
 def lecture_summary(request, lecture_id):
-    """The Summary page (FR-8, FR-9, FR-11). Owner only: a wrong owner and a missing id give the
-    same 404. A lecture that is not ready goes to its Processing page. No AI call is made here."""
+    """The Summary page (FR-8, FR-9, FR-11). Owner only (or the Example Lecture): a wrong owner and a
+    missing id give the same 404. A lecture that is not ready goes to its Processing page. No AI call."""
     reap_stale()
     lecture, parts = get_summary(request.user, lecture_id)
     if lecture.status != "ready":
@@ -56,7 +75,7 @@ def lecture_summary(request, lecture_id):
     return render(request, "lectures/summary.html", {"lecture": lecture, "parts": parts})
 
 
-@login_required
+@login_required_unless_example
 def retry(request, lecture_id):
     """Try a failed lecture again, at most 3 times. The owner check comes before the method check."""
     get_lecture_for_write(request.user, lecture_id)
@@ -129,7 +148,9 @@ def quiz_response(request, lecture_id, error="", status=200):
     """
     reap_stale()
     show = request.GET.get("q", "")
-    page = get_quiz_page(request.user, lecture_id, show=int(show) if _plain_number(show) else None)
+    page = get_quiz_page(
+        request.user, lecture_id, show=int(show) if _plain_number(show) else None, session=request.session
+    )
     lecture = page["lecture"]
     if lecture.status != "ready":
         return redirect("lecture_detail", lecture_id=lecture.id)
@@ -143,21 +164,24 @@ def quiz_response(request, lecture_id, error="", status=200):
     return render(request, "lectures/quiz.html", context, status=status)
 
 
-@login_required
+@login_required_unless_example
 def quiz_choice(request, lecture_id):
     """The Multiple choice tab. GET is safe: it never starts a job."""
     return quiz_response(request, lecture_id)
 
 
-def _post_only(request, lecture_id):
-    """Owner check first, so a wrong owner gets the 404 whatever the method (AD-8)."""
-    get_lecture_for_write(request.user, lecture_id)
+def _post_only(request, lecture_id, door=get_lecture_for_write):
+    """Owner check first, so a wrong owner gets the 404 whatever the method (AD-8).
+
+    Actions that only save the visitor's own quiz progress pass `door=get_lecture`: on the Example
+    Lecture that progress goes to the session, and the example itself is not changed."""
+    door(request.user, lecture_id)
     return None if request.method == "POST" else HttpResponseNotAllowed(["POST"])
 
 
-def _quiz_action(request, lecture_id, action):
+def _quiz_action(request, lecture_id, action, door=get_lecture_for_write):
     """Run one POST action. A refusal shows its plain message and changes nothing."""
-    refused = _post_only(request, lecture_id)
+    refused = _post_only(request, lecture_id, door)
     if refused:
         return refused
     try:
@@ -176,7 +200,7 @@ def _question_id(request):
     return int(value)
 
 
-@login_required
+@login_required_unless_example
 def quiz_start(request, lecture_id):
     """First open: `not_made -> making` and one job, queued after the commit (AD-3.4)."""
     def action():
@@ -188,7 +212,7 @@ def quiz_start(request, lecture_id):
     return _quiz_action(request, lecture_id, action)
 
 
-@login_required
+@login_required_unless_example
 def quiz_retry(request, lecture_id):
     def action():
         with transaction.atomic():
@@ -198,50 +222,56 @@ def quiz_retry(request, lecture_id):
     return _quiz_action(request, lecture_id, action)
 
 
-@login_required
+@login_required_unless_example
 def quiz_answer(request, lecture_id):
     def action():
         question_id = _question_id(request)
         choice = request.POST.get("choice")
         if not choice:
             raise QuizRefused(MSG_CHOOSE_FIRST)
-        answer_question(request.user, lecture_id, question_id, choice)
+        answer_question(request.user, lecture_id, question_id, choice, session=request.session)
 
-    return _quiz_action(request, lecture_id, action)
+    return _quiz_action(request, lecture_id, action, door=get_lecture)
 
 
-@login_required
+@login_required_unless_example
 def quiz_skip(request, lecture_id):
-    return _quiz_action(request, lecture_id, lambda: skip_question(request.user, lecture_id, _question_id(request)))
+    def action():
+        skip_question(request.user, lecture_id, _question_id(request), session=request.session)
+
+    return _quiz_action(request, lecture_id, action, door=get_lecture)
 
 
-@login_required
+@login_required_unless_example
 def quiz_next(request, lecture_id):
-    return _quiz_action(request, lecture_id, lambda: next_question(request.user, lecture_id, _question_id(request)))
+    def action():
+        next_question(request.user, lecture_id, _question_id(request), session=request.session)
+
+    return _quiz_action(request, lecture_id, action, door=get_lecture)
 
 
 # --- Results (story 4.3; wireframe 09) -----------------------------------------------------------
 
-@login_required
+@login_required_unless_example
 def lecture_results(request, lecture_id):
     """The Results tab. GET is safe and makes no AI call. Another user's lecture and a missing id give the
     same bare 404; a lecture that is not ready goes to its Processing page."""
     reap_stale()
-    page = attempt_results(request.user, lecture_id)
+    page = attempt_results(request.user, lecture_id, session=request.session)
     if page["lecture"].status != "ready":
         return redirect("lecture_detail", lecture_id=page["lecture"].id)
     return render(request, "lectures/results.html", page)
 
 
-@login_required
+@login_required_unless_example
 def results_again(request, lecture_id):
     """Start again: the stored questions, a new attempt, no AI call (FR-12). POST only; owner check first."""
-    refused = _post_only(request, lecture_id)
+    refused = _post_only(request, lecture_id, door=get_lecture)
     if refused:
         return refused
     try:
-        start_again(request.user, lecture_id)
+        start_again(request.user, lecture_id, session=request.session)
     except QuizRefused as refusal:
-        page = attempt_results(request.user, lecture_id)
+        page = attempt_results(request.user, lecture_id, session=request.session)
         return render(request, "lectures/results.html", {**page, "error": str(refusal)}, status=400)
     return redirect("quiz_choice", lecture_id=lecture_id)

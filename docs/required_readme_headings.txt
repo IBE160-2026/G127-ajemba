@@ -11,3 +11,4 @@ Using your own Gemini key
 Scoring
 Quizzes
 Results and saved lectures
+Demo Mode

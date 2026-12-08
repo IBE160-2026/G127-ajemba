@@ -11,7 +11,7 @@
 - [ ] 2026-11-04 [registrering-innlogging-utlogging](998-2026-11-04-14-00-00-registrering-innlogging-utlogging.md) — tømming av `localStorage` ved utlogging er bare sjekket manuelt (brukerens nettlesertest)
 - [ ] 2026-11-08 [private-forelesninger](997-2026-11-08-19-38-16-private-forelesninger.md) — uavhengig kodegjennomgang av story 1.3 er ikke kjørt
 - [ ] 2026-11-08 [private-forelesninger](997-2026-11-08-19-38-16-private-forelesninger.md) — manuell nettlesertest med to brukere gjenstår (brukeren kjører den)
-- [ ] 2026-11-08 [private-forelesninger](997-2026-11-08-19-38-16-private-forelesninger.md) — epic-demo-readme må bevisst utvide `for_user`/tjenestene for Example Lecture og oppdatere `PUBLIC_URL_NAMES` i `config/test_url_access.py`
+- [x] 2026-11-08 [private-forelesninger](997-2026-11-08-19-38-16-private-forelesninger.md) — epic-demo-readme må bevisst utvide `for_user`/tjenestene for Example Lecture og oppdatere `PUBLIC_URL_NAMES` i `config/test_url_access.py` (løst 2026-12-08: `readable_by()`, `for_user` uendret)
 - [ ] 2026-11-08 [private-forelesninger](997-2026-11-08-19-38-16-private-forelesninger.md) — lokalt (DEBUG på) vises Djangos gule 404-side i stedet for `404.html`; samme tekst for feil bruker og manglende id
 - [ ] 2026-11-19 [fr-4-ekstraksjonstest](996-2026-11-19-11-50-54-fr-4-ekstraksjonstest.md) — lim inn forslagstekstene fra docs/extraction-test.md i epic, historie og tickets.toml (pypdf, 100-terskelen)
 - [ ] 2026-11-19 [fr-4-ekstraksjonstest](996-2026-11-19-11-50-54-fr-4-ekstraksjonstest.md) — sidehode og -fot er med i sideteksten; vurder i Summary-epicen
@@ -61,3 +61,10 @@
 - [x] 2026-12-06 [resultater-repetisjonsliste-og-lagrede-forelesninger](986-2026-12-06-19-52-49-resultater-repetisjonsliste-og-lagrede-forelesninger.md) — manuell nettlesertest av Results og My lectures (tastatur, 320 px, stor tekst) gjenstår (løst 2026-12-06: brukeren testet, alt bestod)
 - [ ] 2026-12-06 [resultater-repetisjonsliste-og-lagrede-forelesninger](986-2026-12-06-19-52-49-resultater-repetisjonsliste-og-lagrede-forelesninger.md) — utsatt: Start again fra utdatert Results-fane kan avslutte et delvis nyere forsøk (deferred-work.md)
 - [ ] 2026-12-06 [resultater-repetisjonsliste-og-lagrede-forelesninger](986-2026-12-06-19-52-49-resultater-repetisjonsliste-og-lagrede-forelesninger.md) — story 4.3 er ikke markert ferdig i `tickets.toml` (brukeren gjør det) (løst 2026-12-06: `tickets.py mark 4.3 done`, status står i planfila)
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — manuell nettlesertest av demoen (tastatur, 320 px, også innlogget) gjenstår (løst 2026-12-08: brukeren testet, alt bestod)
+- [ ] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — utsatt i deferred-work.md: sesjonsrader ryddes aldri; `reap_stale()` på utlogget demoside; innlogging i quizfeltet etter ny innlasting av eksempelet
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — story 5.1 er ikke markert ferdig i `tickets.toml` (brukeren gjør det) (løst 2026-12-08: `tickets.py mark 5.1 done`, status står i planfila)
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — funnet i brukerens nettlesertest: feil svar i quizen så ut som riktig svar (løst 2026-12-08: eget utseende og «Your answer, not correct»)
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — funnet i brukerens nettlesertest: «Try the demo» manglet på forsiden (løst 2026-12-08)
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — ny nettlesertest av de to rettelsene gjenstår (løst 2026-12-08: brukeren testet, bestod)
+- [ ] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — wireframe 06 (flervalg) viser fortsatt «Your answer» ved feil svar

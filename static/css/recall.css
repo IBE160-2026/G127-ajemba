@@ -1,9 +1,9 @@
 body { font-family: system-ui, sans-serif; margin: 0; color: #1a1a1a; line-height: 1.5; }
-.bar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid #ccc; }
-.bar nav { display: flex; gap: 16px; align-items: center; }
+.bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 16px; border-bottom: 1px solid #ccc; }
+.bar nav { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .bar form { margin: 0; }
 .brand { font-weight: bold; text-decoration: none; color: inherit; }
-.who { color: #555; }
+.who { color: #555; overflow-wrap: anywhere; }
 main { max-width: 520px; margin: 24px auto; padding: 0 16px; }
 .card { border: 1px solid #ccc; border-radius: 8px; padding: 16px 24px; }
 .tabs { display: flex; gap: 8px; }
@@ -19,6 +19,13 @@ button { padding: 8px 16px; font-size: 1rem; cursor: pointer; }
 .steps { list-style: none; padding: 0; }
 .card + .card { margin-top: 12px; }
 .status-row form { margin: 8px 0 0; display: flex; gap: 16px; align-items: center; }
+
+/* Demo Mode (story 5.1). Text and border, not colour alone; wraps at 320 px. */
+.demo-banner { background: #FFF4D6; color: #1B2033; border: 2px solid #8A5300; border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; overflow-wrap: anywhere; }
+.demo-banner p { margin: 0; }
+.demo-banner summary { cursor: pointer; padding: 8px 0 0; min-height: 24px; }
+.demo-banner ul { margin: 8px 0 0; padding-left: 24px; }
+.demo-button { display: block; box-sizing: border-box; min-height: 48px; padding: 10px 16px; text-align: center; font-weight: bold; color: #3B4BA8; border: 2px solid #3B4BA8; border-radius: 8px; text-decoration: none; }
 
 /* Summary page (story 3.4). DESIGN.md tokens, scoped to .summary so other pages keep their look until epic-polish. */
 main.wide { max-width: 1040px; }
@@ -55,7 +62,10 @@ main.quiz { max-width: 720px; }
 .quiz .option { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; box-sizing: border-box; min-height: 48px; margin: 8px 0; padding: 8px 16px; background: #FFFFFF; border: 2px solid #6B739E; border-radius: 8px; font-weight: normal; cursor: pointer; }
 .quiz .option input { width: 24px; height: 24px; margin: 0; accent-color: #3B4BA8; }
 .quiz .option:has(input:checked) { border-color: #3B4BA8; background: #E2E6F7; }
-.quiz .option.yours, .quiz .option.right { border-color: #3B4BA8; background: #E2E6F7; cursor: default; }
+.quiz .option.yours, .quiz .option.right { cursor: default; }
+/* Only the correct option is filled. A wrong pick keeps the neutral border, dashed. The labels and icons carry the meaning, not colour. */
+.quiz .option.right { border-color: #3B4BA8; background: #E2E6F7; }
+.quiz .option.yours:not(.right) { border-style: dashed; }
 .quiz .option .key { font-weight: bold; }
 .quiz .option-text { flex: 1 1 12em; }
 .quiz .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; font-weight: bold; color: #1B6B3A; }

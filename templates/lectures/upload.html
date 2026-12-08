@@ -2,6 +2,7 @@
 {% block title %}Upload a lecture - Recall{% endblock %}
 {% block content %}
   <h1>Upload a lecture</h1>
+  {% if no_ai_key and not error %}<p class="demo-banner" role="note">Processing needs an API key. See the README. <a href="{% url 'demo' %}">Try the demo</a></p>{% endif %}
   <form method="post" enctype="multipart/form-data">
     {% csrf_token %}
     {% if error %}<p role="alert">{{ error }}</p>{% endif %}

@@ -27,16 +27,17 @@ from core.validation import shuffle_options
 
 from .models import AiCallLog, Answer, Attempt, KeyTerm, Lecture, PageText, Question, Quiz, SummaryPart, UploadLog
 from .notice import NOTICE_VERSION
-from .progress import DatabaseProgressStore
+from .progress import DatabaseProgressStore, SessionProgressStore
 
 
 logger = logging.getLogger("recall.jobs")
 
 
 def get_lecture(user, lecture_id):
-    """A lecture the user owns. Wrong owner and missing id give the same bare 404 (AD-8.2)."""
+    """A lecture the visitor may read: their own, or the Example Lecture. Wrong owner and missing id give
+    the same bare 404 (AD-8.2). Its parts and quiz are reached through the returned object only (AD-8.1)."""
     try:
-        return Lecture.objects.for_user(user).get(pk=lecture_id)
+        return Lecture.objects.readable_by(user).get(pk=lecture_id)
     except Lecture.DoesNotExist:
         raise Http404() from None
 
@@ -49,8 +50,30 @@ def get_lecture_for_write(user, lecture_id):
     return lecture
 
 
+_MAX_ID = 2**63 - 1  # a larger number cannot be asked of SQLite
+
+
+def is_example_lecture(lecture_id):
+    """True only for the Example Lecture, found by its `is_example` mark, never by a known id."""
+    return lecture_id <= _MAX_ID and Lecture.objects.examples().filter(pk=lecture_id).exists()
+
+
+def get_example_lecture():
+    """The loaded Example Lecture, or None when `load_example` has not run."""
+    return Lecture.objects.examples().filter(status=Lecture.READY).first()
+
+
+def _progress_store(user, lecture, session):
+    """Where this visitor's quiz progress lives: the session for the Example Lecture (no database rows,
+    AD-10.6), the database for an own lecture."""
+    if lecture.is_example:
+        return SessionProgressStore(session)
+    return DatabaseProgressStore(user)
+
+
 # --- Upload (AD-20) -------------------------------------------------------------------------
 
+MSG_NEEDS_KEY = "Processing needs an API key. See the README."
 MSG_NO_FILE = "Choose a PDF file."
 MSG_TOO_BIG = "This file is larger than 10 MB. Choose a smaller file."
 MSG_NOT_PDF = "This file is not a PDF. Choose a PDF file."
@@ -219,6 +242,10 @@ def create_lecture_from_upload(user, uploaded):
     The PDF is only ever a temporary file, deleted in `finally` (data minimisation).
     No PDF read happens inside atomic() (AD-24).
     """
+    from core import ai_client
+
+    if not ai_client.key_present():  # Demo Mode: nothing is read, created or counted (AD-10.3)
+        raise UploadRejected(MSG_NEEDS_KEY)
     if not notice_is_current(user):  # FR-6: refused by the server before anything is read
         raise UploadRejected(MSG_NOTICE)
     if uploaded is None:
@@ -265,13 +292,13 @@ def get_page_texts(user, lecture_id):
 
 
 def get_summary(user, lecture_id):
-    """The Summary page data for a lecture the user owns: (lecture, list of part dicts).
+    """The Summary page data for a lecture the visitor may read: (lecture, list of part dicts).
 
-    Owner check first (same bare 404). Parts and terms come through the owner-scoped managers.
+    Access check first (same bare 404). Parts and terms are reached through that lecture.
     Everything is plain text; the template escapes it (AD-5.4).
     """
     lecture = get_lecture(user, lecture_id)
-    parts = SummaryPart.objects.for_user(user).filter(lecture=lecture).prefetch_related("key_terms")
+    parts = lecture.summary_parts.prefetch_related("key_terms")
     shown = []
     for part in parts:
         shown.append({
@@ -313,7 +340,9 @@ def claim_lecture(lecture_id):
     a retry never matches again.
     """
     token = secrets.token_hex(8)
-    taken = Lecture.objects.filter(pk=lecture_id, status=Lecture.PROCESSING, claimed_by="").update(claimed_by=token)
+    taken = Lecture.objects.filter(
+        pk=lecture_id, status=Lecture.PROCESSING, claimed_by="", is_example=False  # never an AI job on the example
+    ).update(claimed_by=token)
     return token if taken else None
 
 
@@ -406,9 +435,9 @@ class QuizRefused(Exception):
 
 
 def get_quiz(user, lecture_id):
-    """(lecture, multiple choice quiz or None) for a lecture the user owns. Same bare 404 as every door."""
+    """(lecture, multiple choice quiz or None) for a lecture the visitor may read. Same bare 404 as every door."""
     lecture = get_lecture(user, lecture_id)
-    return lecture, Quiz.objects.for_user(user).filter(lecture=lecture, type=Quiz.MC).first()
+    return lecture, lecture.quizzes.filter(type=Quiz.MC).first()
 
 
 def set_quiz_status(quiz, from_states, to_state):
@@ -470,7 +499,9 @@ def retry_quiz(user, lecture_id):
 def claim_quiz(quiz_id):
     """Take the one run of this quiz: `making` and not yet claimed. Returns the job's token, or None."""
     token = secrets.token_hex(8)
-    taken = Quiz.objects.filter(pk=quiz_id, status=Quiz.MAKING, claimed_by="").update(claimed_by=token)
+    taken = Quiz.objects.filter(
+        pk=quiz_id, status=Quiz.MAKING, claimed_by="", lecture__is_example=False
+    ).update(claimed_by=token)
     return token if taken else None
 
 
@@ -561,7 +592,7 @@ def _ready_quiz(user, lecture_id):
     lecture, quiz = get_quiz(user, lecture_id)
     if quiz is None or quiz.status != Quiz.READY:
         raise QuizRefused(MSG_QUIZ_NOT_READY)
-    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
+    questions = list(quiz.questions.all())
     return lecture, quiz, questions
 
 
@@ -574,23 +605,23 @@ def _advance(store, attempt, questions):
         store.set_index(attempt.id, index)
 
 
-def _current_question(store, user, lecture_id, question_id):
+def _current_question(user, lecture_id, question_id, session):
     """The checks every answer, skip and next share: the quiz is ready, the attempt is open and this is the
-    question the student is on. Returns (quiz, questions, attempt, question)."""
-    _, quiz, questions = _ready_quiz(user, lecture_id)
+    question the student is on. Returns (store, questions, attempt, question)."""
+    lecture, quiz, questions = _ready_quiz(user, lecture_id)
     question = next((q for q in questions if q.id == question_id), None)
     if question is None:
         raise Http404()  # not a question of this quiz: the same bare 404
+    store = _progress_store(user, lecture, session)
     attempt = store.current(quiz.id)
     if attempt.finished or attempt.current_index >= len(questions) or questions[attempt.current_index].id != question.id:
         raise QuizRefused(MSG_NOT_THIS_QUESTION)
-    return quiz, questions, attempt, question
+    return store, questions, attempt, question
 
 
-def answer_question(user, lecture_id, question_id, value, store=None):
+def answer_question(user, lecture_id, question_id, value, session=None):
     """Check one answer. It is written once; a second answer is refused and the stored one stays."""
-    store = store or DatabaseProgressStore(user)
-    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    store, _, attempt, question = _current_question(user, lecture_id, question_id, session)
     keys = {option["key"] for option in question.options}
     if not isinstance(value, str) or value not in keys:
         raise QuizRefused(MSG_CHOOSE_FIRST)
@@ -601,30 +632,27 @@ def answer_question(user, lecture_id, question_id, value, store=None):
         raise QuizRefused(MSG_ALREADY_ANSWERED)
 
 
-def skip_question(user, lecture_id, question_id, store=None):
+def skip_question(user, lecture_id, question_id, session=None):
     """Save the question as skipped (it counts as wrong) and show the next one."""
-    store = store or DatabaseProgressStore(user)
-    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    store, questions, attempt, question = _current_question(user, lecture_id, question_id, session)
     right = not score([_record(question)], [AnswerRecord(question.id, None)]).wrong_ids  # a skip is wrong, by score()
     if question.id in attempt.answers or not store.save_answer(attempt.id, question.id, "", True, right):
         raise QuizRefused(MSG_ALREADY_ANSWERED)
     _advance(store, attempt, questions)
 
 
-def next_question(user, lecture_id, question_id, store=None):
+def next_question(user, lecture_id, question_id, session=None):
     """Move on after an answer. After the last question the attempt is finished."""
-    store = store or DatabaseProgressStore(user)
-    _, questions, attempt, question = _current_question(store, user, lecture_id, question_id)
+    store, questions, attempt, question = _current_question(user, lecture_id, question_id, session)
     if question.id not in attempt.answers:
         raise QuizRefused(MSG_NEXT_FIRST)
     _advance(store, attempt, questions)
 
 
-def start_again(user, lecture_id, store=None):
+def start_again(user, lecture_id, session=None):
     """A new attempt on the same stored questions. No AI call (FR-12)."""
-    store = store or DatabaseProgressStore(user)
-    _, quiz, _ = _ready_quiz(user, lecture_id)
-    store.start_again(quiz.id)
+    lecture, quiz, _ = _ready_quiz(user, lecture_id)
+    _progress_store(user, lecture, session).start_again(quiz.id)
 
 
 def _slides_for(question, parts):
@@ -671,7 +699,7 @@ def _option_text(question, key):
     return {option["key"]: option["text"] for option in question.options}.get(key, "")
 
 
-def attempt_results(user, lecture_id, store=None):
+def attempt_results(user, lecture_id, session=None):
     """The Results page data: the latest finished attempt of this lecture's quiz, or `state="none"`.
 
     Score and Review List come only from core.scoring and core.review_list. Past attempts are the finished
@@ -681,16 +709,23 @@ def attempt_results(user, lecture_id, store=None):
     page = {"lecture": lecture, "quiz": quiz, "state": "none", "in_progress": False}
     if quiz is None or quiz.status != Quiz.READY:
         return page
-    store = store or DatabaseProgressStore(user)
+    store = _progress_store(user, lecture, session)
     progress = store.peek(quiz.id)
     page["in_progress"] = progress.id != 0 and not progress.finished
-    scored = _finished_scores(user, [quiz.id]).get(quiz.id, [])
-    if not scored:
+    finished = store.finished(quiz.id)
+    questions = list(quiz.questions.all())
+    if not finished or not questions:
         return page
-    attempt, result, records = scored[0]
-    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
-    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture=lecture)}
-    given = {a.question_id: a for a in Answer.objects.for_user(user).filter(attempt_id=attempt.id)}
+    records = [_record(q) for q in questions]
+    scored = [
+        (attempt, score(records, [
+            AnswerRecord(a.question_id, None if a.is_skipped else a.value) for a in attempt.answers.values()
+        ]))
+        for attempt in finished
+    ]
+    latest, result = scored[0]
+    parts = {p.pk: p for p in lecture.summary_parts.all()}
+    given = latest.answers
     wrong = set(result.wrong_ids)
     rows = []
     for number, question in enumerate(questions, 1):
@@ -718,12 +753,12 @@ def attempt_results(user, lecture_id, store=None):
          "slides": format_slides(e.source.slides), "questions": [numbers[i] for i in e.question_ids]}
         for e in build_review_list(records, result)
     ]
-    past = [{"date": a.finished_at or a.started_at, "correct": r.correct, "total": r.total} for a, r, _ in scored]
+    past = [{"date": a.finished_at, "correct": r.correct, "total": r.total} for a, r in scored]
     page.update(state="results", correct=result.correct, total=result.total, rows=rows, review=review, past=past)
     return page
 
 
-def get_quiz_page(user, lecture_id, show=None, store=None):
+def get_quiz_page(user, lecture_id, show=None, session=None):
     """What the quiz page needs. Never includes the answer key of a question without an answer.
 
     `show` is an earlier question number (1-based) for the read-only Back view. Returns a dict with `state`:
@@ -733,13 +768,12 @@ def get_quiz_page(user, lecture_id, show=None, store=None):
     page = {"lecture": lecture, "quiz": quiz, "state": quiz.status if quiz else Quiz.NOT_MADE}
     if quiz is None or quiz.status != Quiz.READY:
         return page
-    store = store or DatabaseProgressStore(user)
-    questions = list(Question.objects.for_user(user).filter(quiz=quiz))
-    attempt = store.peek(quiz.id)  # GET writes nothing
+    questions = list(quiz.questions.all())
+    attempt = _progress_store(user, lecture, session).peek(quiz.id)  # GET writes nothing
     if attempt.finished:
         page["state"] = "finished"  # the view sends the student to the Results page
         return page
-    parts = {p.pk: p for p in SummaryPart.objects.for_user(user).filter(lecture=lecture)}
+    parts = {p.pk: p for p in lecture.summary_parts.all()}
     index = min(attempt.current_index, len(questions) - 1)
     read_only = False
     if show is not None and 1 <= show <= index:  # Back: earlier questions only, read-only

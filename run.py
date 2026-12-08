@@ -171,6 +171,10 @@ def serve(port=DEFAULT_PORT, migrate=True, worker=True, on_start=None):
             result = subprocess.run(manage + ["createcachetable"])
             if result.returncode != 0:
                 return result.returncode
+            # The Example Lecture for Demo Mode (AD-10.1). Safe to repeat.
+            result = subprocess.run(manage + ["load_example"])
+            if result.returncode != 0:
+                return result.returncode
             # A lecture stuck in "processing" from an earlier run is marked as failed (AD-3.7).
             result = subprocess.run(manage + ["reap_stale"])
             if result.returncode != 0:

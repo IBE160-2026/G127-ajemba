@@ -1,0 +1,217 @@
+{
+  "example_key": "hand-hygiene",
+  "title": "Hand hygiene (example lecture)",
+  "language": "en",
+  "slide_count": 12,
+  "provenance": {
+    "source": "Test lecture 1 (evaluation/testset/test-lecture-1.pdf): the builder's own 12-slide hand hygiene deck, made with help from ChatGPT (OpenAI). It holds no lecturer's course material.",
+    "summary_run": {"date": "2026-11-25", "model": "gemini-3.1-flash-lite", "prompt_version": "2"},
+    "questions_run": {"date": "2026-12-06", "model": "gemini-3.1-flash-lite", "prompt_version": "1"},
+    "author": "the builder",
+    "reviewer": "registered nurse",
+    "review_date": "2026-12-07",
+    "review_notes": "Checked against the slides. Seven questions and three places in the summary were corrected; every change is listed under edits. Questions 1, 7 and 9, the key terms and the rest of the summary are the AI text as it was. The app shuffles the option order when it loads the file, so the letters on screen differ from the letters used here."
+  },
+  "edits": [
+    {
+      "where": "summary part 3, text",
+      "original": "You must rub all parts of your hands until they are dry. When using soap, rinse well and use a paper towel to dry your hands.",
+      "corrected": "With hand rub, cover all parts of your hands and rub until they are completely dry. With soap and water, rinse well and dry with a single-use towel.",
+      "slides": [6, 7],
+      "reason": "The original mixed hand rub and handwashing.",
+      "note": "Suggested by the AI coding assistant (Claude); verified against the slides by the reviewer."
+    },
+    {
+      "where": "summary part 4, text, gloves",
+      "original": "Always wash your hands before putting on gloves and after taking them off.",
+      "corrected": "Clean your hands before putting on gloves when care or an aseptic task requires it, and straight after taking them off.",
+      "slides": [8],
+      "reason": "The slide says to clean the hands, not always to wash them, and before gloves when indicated.",
+      "note": "Suggested by the AI coding assistant (Claude); verified against the slides by the reviewer."
+    },
+    {
+      "where": "summary part 4, text, skin care",
+      "original": "Remember to care for your skin, as damaged skin makes it harder to stay clean.",
+      "corrected": "Remember to care for your skin, as damaged skin can make staff clean their hands less often.",
+      "slides": [9],
+      "reason": "The AI claim was not supported by the slide, which says damaged skin can reduce compliance.",
+      "note": "Suggested by the AI coding assistant (Claude); verified against the slides by the reviewer."
+    },
+    {
+      "where": "question 2, question text",
+      "original": "When does the WHO say you must clean your hands?",
+      "corrected": "Which moment comes before patient contact?",
+      "slides": [4],
+      "reason": "Overlapped with question 3."
+    },
+    {
+      "where": "question 3, question text",
+      "original": "What is one time you must clean your hands?",
+      "corrected": "Which moment comes after a risk?",
+      "slides": [4],
+      "reason": "Overlapped with question 2."
+    },
+    {
+      "where": "question 4, option B",
+      "original": "When you have no water left",
+      "corrected": "During a norovirus outbreak",
+      "slides": [5],
+      "reason": "The original option could be defended as correct."
+    },
+    {
+      "where": "question 4, option C (correct)",
+      "original": "When your hands look clean",
+      "corrected": "When your hands are not visibly dirty",
+      "slides": [5],
+      "reason": "Changed together with option B, to match the slide."
+    },
+    {
+      "where": "question 5, option A (correct)",
+      "original": "Soap and clean water",
+      "corrected": "Soap and running water",
+      "slides": [5],
+      "reason": "Use the wording of the slide."
+    },
+    {
+      "where": "question 6, question text",
+      "original": "How long must you rub your hands when cleaning them?",
+      "corrected": "How long should you rub with alcohol hand rub?",
+      "slides": [6],
+      "reason": "The original mixed hand rub and handwashing."
+    },
+    {
+      "where": "question 6, option A (correct)",
+      "original": "Until they are fully dry",
+      "corrected": "Until they are completely dry (20-30 seconds)",
+      "slides": [6],
+      "reason": "The original mixed hand rub and handwashing."
+    },
+    {
+      "where": "question 8, option B",
+      "original": "It prevents hand infections",
+      "corrected": "So you can skip hand rub",
+      "slides": [9],
+      "reason": "Changed together with the correct option."
+    },
+    {
+      "where": "question 8, option D (correct)",
+      "original": "Damaged skin is hard to clean",
+      "corrected": "Damaged skin can make staff clean their hands less often",
+      "slides": [9],
+      "reason": "The AI answer was not supported by the slide, which says damaged skin can reduce compliance."
+    },
+    {
+      "where": "question 10, whole question",
+      "original": "What makes good care happen? A. Using the right method and time (correct). B. Working as fast as you can. C. Always wearing thick gloves. D. Ignoring the workplace rules.",
+      "corrected": "You adjust a patient's bedrail without touching the patient. Which WHO moment follows? A. Moment 5: after touching patient surroundings (correct). B. Moment 4: after touching a patient. C. Moment 1: before touching a patient. D. Moment 3: after body fluid exposure risk.",
+      "slides": [10, 11],
+      "reason": "The original was too general. Replaced with the case from the slides."
+    }
+  ],
+  "summary": [
+    {
+      "heading": "Introduction to Hand Hygiene",
+      "text": "Hand hygiene is the process of cleaning your hands to keep care safe. It is a key part of preventing infections in healthcare. Healthcare workers need to know when and how to clean their hands to stop germs from spreading between people and surfaces.",
+      "slides": [1, 2, 3],
+      "key_terms": [
+        {"term": "Microorganisms", "explanation": "Very small living things like bacteria or viruses that can cause illness."},
+        {"term": "healthcare-associated infections", "explanation": "Infections that people get while they are receiving medical treatment in a hospital or clinic."}
+      ]
+    },
+    {
+      "heading": "When to Clean Your Hands",
+      "text": "The World Health Organization (WHO) identifies five specific times you must clean your hands. You must do this before touching a patient and before doing a clean task. You must also clean your hands after being near body fluids, after touching a patient, and after touching things near a patient.",
+      "slides": [4],
+      "key_terms": [
+        {"term": "aseptic", "explanation": "Free from germs that could cause an infection."}
+      ]
+    },
+    {
+      "heading": "Methods and Techniques",
+      "text": "There are two main ways to clean your hands. Use alcohol-based hand rub for routine care when your hands look clean. Use soap and water if your hands are visibly dirty. With hand rub, cover all parts of your hands and rub until they are completely dry. With soap and water, rinse well and dry with a single-use towel.",
+      "slides": [5, 6, 7],
+      "key_terms": [
+        {"term": "ALCOHOL-BASED HAND RUB", "explanation": "A liquid or gel cleaner that kills germs on the skin without needing water."},
+        {"term": "contaminated", "explanation": "Something that is dirty or covered with germs."}
+      ]
+    },
+    {
+      "heading": "Gloves and Common Mistakes",
+      "text": "Gloves do not replace hand hygiene. Clean your hands before putting on gloves when care or an aseptic task requires it, and straight after taking them off. Do not reuse or clean disposable gloves. Avoid common mistakes like missing spots on your hands or not rubbing long enough. Remember to care for your skin, as damaged skin can make staff clean their hands less often.",
+      "slides": [8, 9],
+      "key_terms": [
+        {"term": "compliance", "explanation": "Doing what is required or following the rules correctly."}
+      ]
+    },
+    {
+      "heading": "Case Practice and Summary",
+      "text": "Applying these rules means thinking about what you have touched and what you will touch next. Always check the rules at your workplace for specific infections. Good care happens when you use the right method at the right time with the right technique.",
+      "slides": [10, 11, 12],
+      "key_terms": [
+        {"term": "catheter", "explanation": "A thin tube used in medicine to drain fluid from the body."}
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "part": 1,
+      "question": "Why is hand hygiene important in healthcare?",
+      "options": ["It stops germs from spreading", "It reduces the cost of care", "It makes hands look better", "It helps workers walk faster"],
+      "correct": "A"
+    },
+    {
+      "part": 2,
+      "question": "Which moment comes before patient contact?",
+      "options": ["Every time you eat lunch", "After changing your shoes", "Only after leaving the clinic", "Before touching a patient"],
+      "correct": "D"
+    },
+    {
+      "part": 2,
+      "question": "Which moment comes after a risk?",
+      "options": ["After using the telephone", "Before drinking some water", "Before leaving the hospital", "After touching body fluids"],
+      "correct": "D"
+    },
+    {
+      "part": 3,
+      "question": "When should you use an alcohol-based hand rub?",
+      "options": ["When you wear cloth gloves", "During a norovirus outbreak", "When your hands are not visibly dirty", "When your hands look dirty"],
+      "correct": "C"
+    },
+    {
+      "part": 3,
+      "question": "What should you use when your hands are visibly dirty?",
+      "options": ["Soap and running water", "Cold water on its own", "Dry paper towels only", "Only alcohol hand rub"],
+      "correct": "A"
+    },
+    {
+      "part": 3,
+      "question": "How long should you rub with alcohol hand rub?",
+      "options": ["Until they are completely dry (20-30 seconds)", "For exactly ten seconds", "Until they feel cold", "For only five seconds"],
+      "correct": "A"
+    },
+    {
+      "part": 4,
+      "question": "What should you do before putting on gloves?",
+      "options": ["Rub lotion on your skin", "Dry your gloves outside", "Clean your hands well", "Touch the patient first"],
+      "correct": "C"
+    },
+    {
+      "part": 4,
+      "question": "Why should you care for your skin?",
+      "options": ["It stops germs from growing", "So you can skip hand rub", "Dry skin smells very bad", "Damaged skin can make staff clean their hands less often"],
+      "correct": "D"
+    },
+    {
+      "part": 4,
+      "question": "What is true about disposable gloves?",
+      "options": ["They are made of soft silk", "They stay clean all day", "They replace hand hygiene", "They should never be reused"],
+      "correct": "D"
+    },
+    {
+      "part": 5,
+      "question": "You adjust a patient's bedrail without touching the patient. Which WHO moment follows?",
+      "options": ["Moment 5: after touching patient surroundings", "Moment 4: after touching a patient", "Moment 1: before touching a patient", "Moment 3: after body fluid exposure risk"],
+      "correct": "A"
+    }
+  ]
+}
