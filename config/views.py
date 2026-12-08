@@ -1,13 +1,23 @@
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 
 from lectures.models import Lecture
-from lectures.services import attach_latest_results, get_lecture, reap_stale
+from lectures.services import attach_latest_results, get_example_lecture, get_lecture, reap_stale
+from lectures.views import login_required_unless_example
 
 
 def home(request):
     return render(request, "home.html")
+
+
+def demo(request):
+    """"Try the demo" (FR-23): open the Example Lecture's Summary, with no account and no key. GET only
+    reads. Without a loaded example it says how to load it."""
+    lecture = get_example_lecture()
+    if lecture is None:
+        return render(request, "demo_missing.html")
+    return redirect("lecture_summary", lecture_id=lecture.id)
 
 
 @login_required
@@ -19,7 +29,7 @@ def lectures(request):
     return render(request, "lectures.html", context)
 
 
-@login_required
+@login_required_unless_example
 def lecture_status(request, lecture_id):
     """The one status address, /status/lecture/<id>/ (AD-11.1). htmx polls it; a normal visit
     gets the whole page. `?row=1` is the short form used inside the list."""
@@ -33,7 +43,7 @@ def lecture_status(request, lecture_id):
     return render(request, "lectures/detail.html", context)
 
 
-@login_required
+@login_required_unless_example
 def quiz_status(request, lecture_id):
     """The quiz status address, /status/quiz/<lecture id>/ (AD-11.1). htmx polls it while the questions are
     made; it returns the panel for the current state, so Ready shows the first question. Safe to repeat."""

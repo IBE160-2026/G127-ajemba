@@ -57,3 +57,12 @@
 - source_plan: `_bmad-output/initiative-recall/epic-multiple-choice-results/story-results-review-list-and-saved-lectures-plan.md`
   summary: Start again pressed on a stale Results tab, while a newer open attempt already has answers, finishes that partial attempt, and it then shows as the latest result.
   evidence: Review finding 5 (low, user decided: defer). `start_again` keeps only an open attempt with no answers; story AC 4 and AD-18.5 say the open attempt is finished. The Results page shows "You have a quiz in progress" with a link, so it is unlikely. Decide in a later story whether Start again should ask first when answers exist.
+- source_plan: `_bmad-output/initiative-recall/epic-demo-readme/story-example-lecture-and-demo-mode-plan.md`
+  summary: Demo requests without a session cookie each add a row to `django_session`, and expired rows are never removed.
+  evidence: Review finding 6 (low, user decided: defer). Recall runs locally in v1, so nobody can flood it from outside. Before any deployment: run `manage.py clearsessions` regularly (for example in `run.py`) and consider a shorter lifetime for demo sessions.
+- source_plan: `_bmad-output/initiative-recall/epic-demo-readme/story-example-lecture-and-demo-mode-plan.md`
+  summary: A logged-out visitor on an example page runs `reap_stale()`, which updates stuck lectures and quizzes of all users.
+  evidence: Review finding 8 (low, user decided: defer). It only changes rows that are already stale and any logged-in request does the same, so no data is exposed or wrongly changed. Before any deployment: skip it for the example.
+- source_plan: `_bmad-output/initiative-recall/epic-demo-readme/story-example-lecture-and-demo-mode-plan.md`
+  summary: If the example is reloaded while a logged-out visitor's quiz tab is open, the next htmx action can put the login page inside the quiz panel.
+  evidence: Review finding 10 (low, user decided: defer). It needs a change of the data file and a restart while the tab is open, and reloading the page clears it. Fix if wanted: answer htmx requests that need a login with `HX-Redirect`.

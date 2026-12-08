@@ -14,8 +14,9 @@ from django.urls import URLPattern, URLResolver, get_resolver
 from accounts.tests import STRONG_PASSWORD, make_user
 from lectures.models import Lecture
 
-# Pages a logged-out visitor may open. The Example Lecture exception is added in epic-demo-readme.
-PUBLIC_URL_NAMES = {"home", "register", "login", "logout"}
+# Pages a logged-out visitor may open. "demo" leads to the Example Lecture, the only public lecture; its
+# pages are opened by their `is_example` mark, not by name (lectures/test_demo.py).
+PUBLIC_URL_NAMES = {"home", "register", "login", "logout", "demo"}
 
 SECRET_TITLE = "Quantum Cheese Lecture"
 PARAM = re.compile(r"<(?:(?P<converter>[^>:]+):)?(?P<name>[^>]+)>")

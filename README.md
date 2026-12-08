@@ -43,7 +43,7 @@ Windows commands first (PowerShell). You need Python 3.12 or 3.13.
    pip install -r requirements.txt
    ```
 
-4. Start the app. No `.env` file is needed. It runs `migrate`, marks stuck lectures as failed, and starts the web app and the background worker together:
+4. Start the app. No `.env` file is needed. It runs `migrate`, loads the example lecture, marks stuck lectures as failed, and starts the web app and the background worker together:
 
    ```powershell
    python run.py
@@ -77,7 +77,7 @@ Passwords are stored as hashes, never as text. The login-failure counters are ke
 Story 1.3. Each user sees only their own lectures.
 
 - **Own lectures only:** every page gets a lecture through `Lecture.objects.for_user(user)` (or the helpers in `lectures/services.py`), never by a bare id. Another user's lecture, a lecture id that does not exist, and a write to an example lecture all give the same "Page not found" (404) page, so nobody can tell whether an id belongs to someone else. A logged-out visitor is sent to the login page and sees nothing.
-- **One public exception, added later:** the Example Lecture (Demo Mode) is the only lecture anyone can open without owning it. It is built in epic-demo-readme and cannot be edited or deleted.
+- **One public exception:** the Example Lecture (see "Demo Mode") is the only lecture anyone can open without owning it. It is found by its `is_example` mark, never by its id, and cannot be edited or deleted.
 - **Two guard tests protect every later epic.** Run them with `python manage.py test`:
   - `config/test_url_access.py` reads the address list in `urls.py`, asks for every address as a second user (using the first user's lecture id) and as a logged-out visitor, and fails if any lecture data appears. A new address is covered automatically. A new page that logged-out visitors may open must be added on purpose to `PUBLIC_URL_NAMES` in that file.
   - `core/tests.py` reads the imports of every module and fails if anything but `core/ai_client.py` imports the Gemini library, anything but `core/pdf_text.py` imports pypdf, anything in the app imports pdfplumber (the `evaluation/` folder is exempt), anything but `core/jobs.py` imports django-q2, or a pure module (scoring, matching, ...) imports models, requests or network code. It also checks itself against a deliberately broken example module.
@@ -140,7 +140,7 @@ Source: <https://ai.google.dev/gemini-api/terms>, checked on 2026-10-17 (the ter
 
 ## Using your own Gemini key
 
-Recall works without a key: it then runs in Demo Mode and uses stored sample answers. To use the real AI, make your own free key in Google AI Studio.
+Recall starts without a key: you can then try the example lecture (see "Demo Mode"), but not upload your own slides. To use the real AI, make your own free key in Google AI Studio.
 
 1. Copy `.env.example` to `.env` (if you have not already). `.env` is ignored by git; never commit it and never paste a key into any other file.
 2. Set `GEMINI_API_KEY=` to your key in `.env`. An empty value, a placeholder such as `your_key_here` or a value that does not look like a key counts as no key, and the app stays in Demo Mode.
@@ -195,6 +195,23 @@ Open the **Multiple choice** tab of a Ready lecture (`/lectures/<id>/quiz/choice
 - **Start again.** The button on the Results page finishes an open attempt and opens a new one on the same stored questions. No AI call is made. Pressing it twice quickly still gives one open attempt.
 - **Reopen a saved lecture.** **My lectures** (`/lectures/`) shows each lecture's status. A Ready lecture also shows the latest quiz result (or "No quiz taken yet") and an **Open quiz** link. The lecture title opens the stored Summary. Opening the list, the Summary, the quiz or the Results page never calls the AI; tests make every AI function raise to prove it.
 - **Private.** Each user sees only their own lectures and results. Another user's address and a missing id give the same 404.
+
+## Demo Mode
+
+Try Recall with no API key and no account.
+
+1. Follow "Install and start". No `.env` file is needed. `python run.py` loads the example lecture before it starts (`python manage.py load_example`; it is safe to run again).
+2. Open http://localhost:8000/ and press **Try the demo** (the link is also on the log in page).
+
+**What you can do:** read the Summary and key terms, take the multiple choice quiz, skip questions, see your score and the Review List, and start again. Your answers are not saved in the quiz tables. They are kept in your browser session, which can last up to two weeks, also after you close the browser. After you log out or clear this site's cookies, you no longer see them.
+
+**What you cannot do:** only the example lecture is available. Uploading your own slides needs an API key (see "Using your own Gemini key"); without one the upload page says "Processing needs an API key. See the README." The example cannot be edited, deleted or generated again.
+
+**The banner.** Every page of the example says "Demo mode: this is example data.", with the list of limits under "What is different in demo mode?". The login page also says so when no key is set. The demo button is there with a key too.
+
+**No AI calls.** The demo reads stored content only. It uses nothing from the AI budget or the upload limit.
+
+**Where the content comes from.** `example_lecture.json` holds the Summary and questions that Gemini made from the builder's own 12-slide hand hygiene deck, checked against the slides by a registered nurse. Every correction to the summary or the questions is listed in the file under `edits`, with the original AI text and the reason. The model, dates and prompt versions are in the file too. It holds no course material from lecturers.
 
 ## Prompts
 

@@ -1,13 +1,15 @@
 """Helpers for the quiz tests (story 4.2). Not a test file itself.
 
 `QuizTestCase` is the base of every quiz test class: its setUp makes the provider transport raise, so no
-test can reach the network whatever key the developer's own settings hold (rule 7).
+test can reach the network whatever key the developer's own settings hold (rule 7). It sets a made-up key,
+so the jobs take the fake provider's path also on a fresh clone with no `.env` (a class or method that
+tests Demo Mode overrides it).
 """
 
 import json
 from unittest import mock
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from core import ai_client, jobs
 from core.ai_client import RawAnswer
@@ -20,6 +22,7 @@ KEY = "fake-test-key-not-real-0123456789"
 PAGES = [f"Hand rub is used on clean hands. {SECRET}", "Wash hands with soap when they are dirty.", "Dry hands well."]
 
 
+@override_settings(GEMINI_API_KEY=KEY, GEMINI_KEY_PRESENT=True)
 class QuizTestCase(TestCase):
     def setUp(self):
         super().setUp()

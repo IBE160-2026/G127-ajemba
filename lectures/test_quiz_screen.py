@@ -85,6 +85,39 @@ class QuestionPageTests(ScreenBase):
         self.assertIn("Correct answer", html)
         self.assertIn("Your answer", html)
 
+    def labelled_options(self):
+        """key -> (CSS classes, visible text) of each option on the answered question."""
+        html = self.client.get(self.url).content.decode()
+        found = {}
+        for classes, body in re.findall(r'<div class="(option[^"]*)">(.*?)</div>', html, re.S):
+            text = " ".join(re.sub(r"<[^>]+>", " ", body).split())
+            found[text[0]] = (classes, text)
+        return found
+
+    def test_a_wrong_pick_is_labelled_not_correct_and_only_the_right_option_has_the_tick(self):
+        question = self.questions[0]
+        self.answer(question, correct=False)
+        options = self.labelled_options()
+        classes, text = options.pop(wrong_key(question))
+        self.assertEqual(classes, "option yours")
+        self.assertTrue(text.endswith("Your answer, not correct"), text)
+        classes, text = options.pop(right_key(question))
+        self.assertEqual(classes, "option right")
+        self.assertTrue(text.endswith("Correct answer"), text)
+        for classes, text in options.values():
+            self.assertEqual(classes, "option")
+            self.assertNotIn("answer", text.lower().split(". ", 1)[1])
+        html = self.client.get(self.url).content.decode()
+        self.assertEqual(html.count('d="M5 12l5 5 9-10"'), 1)  # one tick, on the right option; none on the heading
+
+    def test_a_right_pick_has_both_labels_and_never_says_not_correct(self):
+        question = self.questions[0]
+        self.answer(question, correct=True)
+        classes, text = self.labelled_options()[right_key(question)]
+        self.assertEqual(classes, "option yours right")
+        self.assertTrue(text.endswith("Correct answer Your answer"), text)
+        self.assertNotIn("not correct", self.client.get(self.url).content.decode())
+
     def test_ai_text_is_escaped(self):
         Question.objects.filter(pk=self.questions[0].pk).update(
             text='<script>alert("x")</script>',

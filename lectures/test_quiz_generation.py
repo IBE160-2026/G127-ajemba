@@ -427,7 +427,9 @@ class OptionOrderTests(QuizTestCase):
                 continue
             text = path.read_text(encoding="utf-8")
             calls += [path.name for _ in re.finditer(r"shuffle_options\(|random\.shuffle|\.shuffle\(", text)]
-        self.assertEqual(calls, ["services.py"])  # one place, and it is inside store_questions
+        # Only where questions are stored: store_questions, and the Example Lecture loader (story 5.1, with a
+        # fixed seed so the saved order is the same on every load). Never when a page is shown.
+        self.assertEqual(calls, ["example.py", "services.py"])
 
 
 class ShowQuizTests(QuizTestCase):

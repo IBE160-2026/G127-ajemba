@@ -49,7 +49,7 @@
               <span class="key">{{ option.key }}.</span>
               <span class="option-text">{{ option.text }}</span>
               {% if option.right %}<span class="badge"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12l5 5 9-10" fill="none" stroke="currentColor" stroke-width="2"/></svg> Correct answer</span>{% endif %}
-              {% if option.yours and not option.right %}<span class="badge"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2"/></svg> Your answer</span>{% endif %}
+              {% if option.yours and not option.right %}<span class="badge"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2"/></svg> Your answer, not correct</span>{% endif %}
               {% if option.yours and option.right %}<span class="badge">Your answer</span>{% endif %}
             </div>
           {% endfor %}

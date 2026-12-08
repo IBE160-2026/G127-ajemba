@@ -8,11 +8,20 @@ class LectureQuerySet(models.QuerySet):
         """The one door to lectures (AD-8.1): only rows owned by this user.
 
         A logged-out visitor owns nothing. Example lectures have no owner, so they
-        never show up here; the Example Lecture exception is added in epic-demo-readme.
+        never show up here; reading them goes through `readable_by`.
         """
         if user is None or not getattr(user, "is_authenticated", False):
             return self.none()
         return self.filter(user=user)
+
+    def examples(self):
+        """The Example Lecture of Demo Mode: marked as an example and owned by nobody (AD-10.5)."""
+        return self.filter(is_example=True, user__isnull=True)
+
+    def readable_by(self, user):
+        """What this visitor may read: their own lectures, and the Example Lecture (the one exception
+        to the privacy rule, AD-8.5). Reading only: writes go through `get_lecture_for_write`."""
+        return self.for_user(user) | self.examples()
 
 
 class Lecture(models.Model):
