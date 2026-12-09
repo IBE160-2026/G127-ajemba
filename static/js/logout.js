@@ -1,5 +1,5 @@
 // On logout, remove everything the browser kept for the signed-in user (AD-19.3):
-// every localStorage key starting with "recall:" (the essay draft backup) and "htmx-history-cache".
+// every localStorage key starting with "recall:" (none are written in v1; essay drafts were cut) and "htmx-history-cache".
 // This runs when the logout form is submitted, before the browser sends the POST.
 (function () {
   var PREFIXES = ["recall:", "htmx-history-cache"];

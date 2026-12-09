@@ -1,7 +1,7 @@
 """Background jobs behind one door (AD-3). The only module that imports django-q2.
 
-A job gets an integer id and returns nothing. No page text, no AI output and no essay text is
-ever an argument or a result, so no content is stored in the queue tables.
+A job gets an integer id and returns nothing. No page text and no AI output is ever an argument
+or a result, so no content is stored in the queue tables.
 """
 
 import logging

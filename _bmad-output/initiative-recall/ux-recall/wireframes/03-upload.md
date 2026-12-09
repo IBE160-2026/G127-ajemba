@@ -11,10 +11,11 @@ Reached from: top bar, My lectures. Leads to: Processing (04).
 |  Upload a lecture                                                        |
 |                                                                          |
 |  +--------------------------------------------------------------------+  |
-|  | (i) Recall sends your slides and your essay answers to Google's    |  |
-|  |     Gemini API. This is what Google's terms say:                   |  |
+|  | (i) Recall sends the text of your slides (and the summary made     |  |
+|  |     from them) to Google's Gemini API, not your quiz answers.      |  |
+|  |     This is what Google's terms say:                               |  |
 |  |     "...human reviewers may read, annotate, and process your API   |  |
-|  |     input and output."  (more quotes: unpaid quota, EEA/CH/UK,    |  |
+|  |     input and output."  (more quotes: unpaid quota, EEA/CH/UK,     |  |
 |  |     paid services; full text in EXPERIENCE.md, Upload notice)      |  |
 |  |     Read the terms (link).                                         |  |
 |  |     Only upload files you are allowed to share.                    |  |

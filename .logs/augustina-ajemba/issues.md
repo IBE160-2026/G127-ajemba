@@ -67,4 +67,9 @@
 - [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — funnet i brukerens nettlesertest: feil svar i quizen så ut som riktig svar (løst 2026-12-08: eget utseende og «Your answer, not correct»)
 - [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — funnet i brukerens nettlesertest: «Try the demo» manglet på forsiden (løst 2026-12-08)
 - [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — ny nettlesertest av de to rettelsene gjenstår (løst 2026-12-08: brukeren testet, bestod)
-- [ ] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — wireframe 06 (flervalg) viser fortsatt «Your answer» ved feil svar
+- [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modus-og-eksempelforelesning.md) — wireframe 06 (flervalg) viser fortsatt «Your answer» ved feil svar (løst 2026-12-09: «Your answer, not correct», se [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md))
+- [x] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md) — åpne Summary, flervalg, Results og opplastingssiden i nettleser: ingen rå `{# #}`-tekst, og det nye AI-varselet leses riktig (løst 2026-12-09: brukerens nettlesertest bestod)
+- [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md) — `NOTICE_VERSION` er nå 2: alle som krysset av for versjon 1 må krysse av på nytt ved neste opplasting
+- [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md) — `prd-recall.md` (FR-6, linje 138 og 446) sier fortsatt «essay answers»; PRD er ikke oppdatert
+- [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md) — ikke testet på fersk klon: Ctrl+C for å stoppe `run.py`, Python 3.12, macOS og Linux (står i README)
+- [x] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-readme-sluttsjekk-fra-fersk-klon.md) — story 5.2 er ikke merket built/done i billettreet (løst 2026-12-09: `tickets.py mark 5.2 done`)

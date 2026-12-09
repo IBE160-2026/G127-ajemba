@@ -6,9 +6,12 @@ covers: [FR-26, FR-28, FR-30, SM-10, SM-11, SM-C1, SM-C2, SM-C3]
 after: []
 assignee: ""
 risk: medium
+status: dropped
 ---
 
 # Slim evaluation on the Test Set
+
+> **Dropped (9 Dec 2026):** cut 9 Dec 2026 because of the deadline; manual review against the slides instead. The builder, a registered nurse, checked the Example Lecture against her own slides (recorded in the `edits` list of `example_lecture.json` and in the README, "What we checked and what we did not").
 
 ## Description
 

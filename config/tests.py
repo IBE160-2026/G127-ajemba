@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import signal
 import socket
@@ -127,6 +128,122 @@ class ReadmeTests(SimpleTestCase):
         found = {line.lstrip("#").strip() for line in readme.splitlines() if line.startswith("#")}
         for heading in headings:
             self.assertIn(heading, found, f"README.md is missing the section '{heading}'")
+
+
+class EnvExampleTests(SimpleTestCase):
+    """Story 5.2, FR-24 and AD-12: `.env.example` lists every setting, and a copy of it means Demo Mode.
+
+    These tests read only `.env.example`. They never open a real `.env`.
+    """
+
+    # Read through the environment variable but not meant for a .env file.
+    NOT_IN_ENV_FILE = {"RECALL_ENV_FILE": "it names the .env file itself, so it cannot be set inside that file"}
+    SETTING_CALL = re.compile(r'\benv\.(?:str|int|bool|list|float)\(\s*"([A-Z][A-Z0-9_]*)"')
+    ASSIGNMENT = re.compile(r"^#?\s?([A-Z][A-Z0-9_]*)=")
+
+    def _names_in_settings(self):
+        source = (BASE_DIR / "config" / "settings.py").read_text(encoding="utf-8")
+        return {name for name in self.SETTING_CALL.findall(source)} - set(self.NOT_IN_ENV_FILE)
+
+    def _blocks(self):
+        text = (BASE_DIR / ".env.example").read_text(encoding="utf-8")
+        return [block.splitlines() for block in text.split("\n\n") if block.strip()]
+
+    def test_fr24_env_example_lists_every_setting(self):
+        in_settings = self._names_in_settings()
+        self.assertGreater(len(in_settings), 15)  # the reader found the settings
+        listed = {}
+        for block in self._blocks():
+            has_comment = any(line.startswith("#") and not self.ASSIGNMENT.match(line) for line in block)
+            for line in block:
+                match = self.ASSIGNMENT.match(line)
+                if match:
+                    listed[match.group(1)] = has_comment
+        self.assertEqual(sorted(in_settings - set(listed)), [], "settings missing from .env.example")
+        self.assertEqual(sorted(set(listed) - in_settings), [], ".env.example lists a setting settings.py does not read")
+        self.assertEqual(sorted(name for name, ok in listed.items() if not ok), [], "settings without a comment")
+        self.assertIn("GEMINI_API_KEY=", (BASE_DIR / ".env.example").read_text(encoding="utf-8").splitlines())
+
+    def _check_in_child(self, extra_env):
+        """Copy .env.example, load the settings and run the Django system check in a child Python."""
+        with tempfile.TemporaryDirectory() as tmp:
+            copied = Path(tmp) / ".env"
+            shutil.copy(BASE_DIR / ".env.example", copied)
+            env = {k: v for k, v in os.environ.items() if k != "GEMINI_API_KEY"}
+            env.update(
+                RECALL_ENV_FILE=str(copied),
+                DJANGO_SETTINGS_MODULE="config.settings",
+                DATABASE_FILE=str(Path(tmp) / "db.sqlite3"),
+                **extra_env,
+            )
+            code = (
+                "import django; django.setup()\n"
+                "from django.core.management import call_command\n"
+                "call_command('check')\n"
+                "from django.conf import settings\n"
+                "print(settings.GEMINI_KEY_PRESENT, repr(settings.GEMINI_API_KEY))\n"
+            )
+            done = subprocess.run([sys.executable, "-c", code], cwd=BASE_DIR, env=env,
+                                  capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr[-400:])
+        return done.stdout.strip().splitlines()[-1]
+
+    def test_fr24_env_example_starts_in_demo_mode(self):
+        self.assertEqual(self._check_in_child({}), "False ''")
+        for hostile in ("your_key_here", "<script>alert(1)</script>-0123456789"):
+            self.assertEqual(self._check_in_child({"GEMINI_API_KEY": hostile}), "False ''", hostile)
+
+
+class SecretsTests(SimpleTestCase):
+    """Story 5.2, AD-12: no `.env` in git and no key-like text in committed files.
+
+    Only the files in `git ls-files` are read; the folder is never walked. If git is missing the test is
+    skipped. A real `.env` is never opened: it is not tracked, so it is not in the list.
+    """
+
+    KEY_LIKE = re.compile(
+        r"AIza[0-9A-Za-z_\-]{30,}"  # a Google API key
+        r"|(?<![A-Za-z0-9])sk-[A-Za-z0-9_\-]{20,}"
+        r"|-----BEGIN [A-Z ]*PRIVATE KEY-----"
+        r"|GEMINI_API_KEY\s*=\s*[\"']?(?!fake-)[A-Za-z0-9_\-]{20,}"  # "fake-..." is test data
+    )
+    MAX_BYTES = 5_000_000
+
+    def test_ad12_the_key_pattern_finds_a_key_shaped_string_and_not_test_data(self):
+        shaped = "AI" + "za" + "x" * 35  # built here so this file holds no key-like text
+        self.assertTrue(self.KEY_LIKE.search(f"key: {shaped}"))
+        self.assertTrue(self.KEY_LIKE.search("GEMINI_API_KEY=" + "a1" * 15))
+        self.assertIsNone(self.KEY_LIKE.search('GEMINI_API_KEY="fake-' + "a1" * 15 + '"'))
+        self.assertIsNone(self.KEY_LIKE.search("GEMINI_API_KEY=your_key_here"))
+        self.assertIsNone(self.KEY_LIKE.search("GEMINI_API_KEY="))
+
+    def _tracked_names(self):
+        """The paths git lists (`git ls-files`). The folder is never walked, so an untracked .env is never seen."""
+        try:
+            done = subprocess.run(["git", "ls-files", "-z"], cwd=BASE_DIR, capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            self.skipTest("git is not installed, so the tracked files cannot be listed")
+        if done.returncode != 0:
+            self.skipTest("not a git repository, so the tracked files cannot be listed")
+        return [name for name in done.stdout.decode("utf-8").split("\0") if name]
+
+    def test_ad12_env_not_tracked_and_no_key_like_strings(self):
+        names = self._tracked_names()
+        self.assertGreater(len(names), 50)
+        # Fail before reading anything if a real env file is tracked: it must not be opened.
+        env_files = [n for n in names if n.split("/")[-1] == ".env" or n.split("/")[-1].startswith(".env.")]
+        self.assertEqual([n for n in env_files if n.split("/")[-1] != ".env.example"], [], "an env file is tracked")
+        hits = []
+        for name in names:
+            path = BASE_DIR / name
+            if not path.is_file() or path.stat().st_size > self.MAX_BYTES:
+                continue
+            data = path.read_bytes()
+            if b"\0" in data:
+                continue  # a binary file (PDF, picture, database)
+            for match in self.KEY_LIKE.finditer(data.decode("utf-8", errors="replace")):
+                hits.append(f"{name}: {match.group(0)[:12]}...")
+        self.assertEqual(hits, [], "key-like text in a committed file")
 
 
 # Starts run.serve() (without migrate, so the real db.sqlite3 is not touched) in a child Python.

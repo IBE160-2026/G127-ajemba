@@ -439,8 +439,26 @@ class NoticeTests(NoticeAndLimitBase):
         readme = " ".join((Path(django_settings.BASE_DIR) / "README.md").read_text(encoding="utf-8").split())
         for quote in notice.QUOTES:
             self.assertIn(quote, readme)
-        for text in (notice.TERMS_URL, notice.CHECKED_ON, "UPLOADS_PER_DAY", "LIMIT_TIME_ZONE"):
+        for text in (notice.TERMS_URL, notice.CHECKED_ON, "UPLOADS_PER_DAY", "LIMIT_TIME_ZONE", notice.INTRO):
             self.assertIn(text, readme)
+
+    def test_fr6_notice_says_exactly_what_is_sent_and_not_essay_answers(self):
+        """Essay questions were cut (2026-11-25). The AI gets the slide text and the stored summary, never quiz answers."""
+        self.assertNotIn("essay", notice.INTRO.lower())
+        for needed in ("text of your slides", "summary it makes", "does not send your quiz answers"):
+            self.assertIn(needed, notice.INTRO)
+        shown = " ".join(html_lib.unescape(self.client.get(reverse("upload")).content.decode()).split())
+        self.assertIn(notice.INTRO, shown)
+        self.assertNotIn("essay", shown.lower())
+
+    def test_fr6_an_acknowledgement_of_notice_version_1_no_longer_counts(self):
+        self.assertGreaterEqual(notice.NOTICE_VERSION, 2)
+        self.user.notice_ack_at = datetime(2026, 11, 1, tzinfo=dt_timezone.utc)
+        self.user.notice_version = "1"
+        self.user.save()
+        response = self.post()
+        self.assertContains(response, services.MSG_NOTICE, status_code=400)
+        self.assert_nothing_created()
 
     def test_fr6_acknowledgement_only_changes_the_logged_in_user(self):
         other = make_user("b@example.com")
