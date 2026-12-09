@@ -1,5 +1,6 @@
-{# The lecture tabs. Each tab is its own page address, so Back and refresh work (EXPERIENCE, Information Architecture).
-   Fill in the gaps and Essay are not in v1. `current` is "summary", "choice" or "results". #}
+{% comment %}The lecture tabs. Each tab is its own page address, so Back and refresh work (EXPERIENCE, Information Architecture).
+   Fill in the gaps and Essay are not in v1. `current` is "summary", "choice" or "results".
+   A multi-line comment must use comment tags: a {# #} comment works on one line only (found by the story 5.2 fresh-clone check).{% endcomment %}
 <nav class="tabrow" aria-label="Lecture sections">
   <a href="{% url 'lecture_summary' lecture.id %}"{% if current == "summary" %} class="tab-on" aria-current="page"{% endif %}>Summary</a>
   <a href="{% url 'quiz_choice' lecture.id %}"{% if current == "choice" %} class="tab-on" aria-current="page"{% endif %}>Multiple choice</a>

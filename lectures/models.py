@@ -187,8 +187,8 @@ class KeyTerm(models.Model):
 
 
 # --- Quizzes (story 4.2, AD-17, AD-18) ------------------------------------------------------
-# In code, "attempt" always means Attempt (one go at a quiz). The essay "Attempt 2 of 3" of a later
-# epic is EssaySubmission.seq, not this model (AD-18.6).
+# In code, "attempt" always means Attempt (one go at a quiz). Essay questions were cut (2026-11-25),
+# so there is no essay "Attempt 2 of 3"; it would have been EssaySubmission.seq, not this model (AD-18.6).
 
 
 class QuizQuerySet(models.QuerySet):

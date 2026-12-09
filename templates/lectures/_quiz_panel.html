@@ -1,5 +1,5 @@
-{# The quiz panel for every state. htmx swaps this whole element (AD-22). Focus moves to the result line
-   or the question heading by static/js/quiz.js, and no live region is used for the result (EXPERIENCE). #}
+{% comment %}The quiz panel for every state. htmx swaps this whole element (AD-22). Focus moves to the result line
+   or the question heading by static/js/quiz.js, and no live region is used for the result (EXPERIENCE).{% endcomment %}
 {% load static %}
 <div id="quiz-panel" class="quiz-panel">
   {% if error %}<p class="error" role="alert"><svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v6M12 16v2" fill="none" stroke="currentColor" stroke-width="2"/></svg> {{ error }}</p>{% endif %}

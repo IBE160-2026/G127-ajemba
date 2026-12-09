@@ -10,7 +10,7 @@ Repoet inneholder gruppens applikasjon og dokumentasjon av utvikling, testing og
 
 ## Install and start
 
-Windows commands first (PowerShell). You need Python 3.12 or 3.13.
+Windows commands first (PowerShell). You need Python 3.12 or 3.13. It was tested on Windows 11 with Python 3.13; Python 3.12 was not tested.
 
 1. Check your Python version. It must print 3.12.x or 3.13.x:
 
@@ -57,6 +57,8 @@ Windows commands first (PowerShell). You need Python 3.12 or 3.13.
    python manage.py test
    ```
 
+   This takes 4 to 8 minutes (on a fresh clone it took 451 seconds), and the dots stand still for long periods. That is normal. Many `WARNING django.request Not Found` lines and lines such as "Starting the web app at http://localhost:1/" are expected: the tests check that other users get a 404 page, and some tests start `run.py` on purpose. The run is fine when the last lines say `Ran … tests` and `OK`.
+
 On macOS or Linux the same steps work with `python3 -m venv .venv` and `source .venv/bin/activate`.
 
 To change settings, copy `.env.example` to `.env`. The `.env` file and `db.sqlite3` are never committed. The SQLite file is the only copy of your data.
@@ -67,7 +69,7 @@ Story 1.2. Start the app (`python run.py`) and open http://localhost:8000/.
 
 - **Register:** click "Register" (http://localhost:8000/accounts/register/), type an email and a password and press "Register". The password must pass Django's checks (not too short, not too common, not only digits). You are logged in and land on "My lectures". The same email in another letter case (`Amara@Example.com`) counts as the same account.
 - **Log in:** click "Log in" (http://localhost:8000/accounts/login/). After 5 wrong passwords in 15 minutes for the same email from the same computer, further tries are refused, even with the right password. Wait 15 minutes and try again.
-- **Log out:** click "Log out" at the top. It sends a POST request, so opening the logout address by typing it does nothing. Logging out also clears the essay draft backup kept in your browser (`localStorage` keys starting with `recall:`).
+- **Log out:** click "Log out" at the top. It sends a POST request, so opening the logout address by typing it does nothing. Logging out also clears any data this site has saved in your browser (`localStorage` keys starting with `recall:`).
 - **Not in v1:** there is no email check and no password reset. Please remember your password.
 
 Passwords are stored as hashes, never as text. The login-failure counters are kept in the `recall_cache` database table, made by `python manage.py createcachetable` (`python run.py` runs it for you). htmx is kept in `static/vendor/` (source and hash in `htmx.SOURCE.txt`) and is never loaded from the internet. Static files are served only while `RECALL_ENV` is `local` (the default); with another value the pages load without styling and htmx until a static file server is added.
@@ -97,15 +99,52 @@ Story 2.1 (FR-4). We checked how well the text can be read from a real PowerPoin
 - **Result:** pypdf and pdfplumber both gave 0 broken words (hyphenated line breaks, run-together words, ligature glyphs) in the 5-slide sample. The average is about 338 characters per page, so the limit of 100 characters per page still looks right for this deck. pdfplumber mixed the columns of multi-column slides, which can change the meaning, so the app uses **pypdf 7.1.1**. Details and the sample: [docs/extraction-test.md](docs/extraction-test.md).
 - **Not checked yet:** image-heavy decks (only one text-rich deck was tested, and no second, freely licensed deck will be added, see below), and whether the page header and footer text should be removed.
 
-Story 3.4 (SM-1, SM-2). The Summary page is checked by automatic tests that never call Gemini. The real timed run of a Summary is a manual test: the result is in [docs/summary-timing.md](docs/summary-timing.md). On 2026-11-25 a text-only journal PDF was Ready in **16 seconds** with the default model `gemini-3.5-flash-lite`, and the 12-slide test lecture was Ready in **8 seconds** with the fallback `gemini-3.1-flash-lite`, so SM-1 (under 60 seconds) was met. The default model also **failed** on the test lecture (two lectures) on repeated 503 from Google, also after 3 retries, because it was overloaded at that time; this is recorded as a finding and not hidden. The slide numbers of the real Summary were checked with `check_summary` and all exist (SM-2). The slide numbers of a real Summary are checked with `.venv/Scripts/python manage.py check_summary <lecture id>`. **PDFs of 31 to 50 pages were not timed**, because the test lectures have 10 to 12 slides.
+Story 3.4 (SM-1, SM-2). The Summary page is checked by automatic tests that never call Gemini. The real timed run of a Summary is a manual test: the result is in [docs/summary-timing.md](docs/summary-timing.md). On 2026-11-25 a text-only journal PDF was Ready in **16 seconds** with the default model `gemini-3.5-flash-lite`, and the 12-slide test lecture was Ready in **8 seconds** with the fallback `gemini-3.1-flash-lite`, so SM-1 (under 60 seconds) was met. The default model also **failed** on the test lecture (two lectures) on repeated 503 from Google, also after 3 retries, because it was overloaded at that time; this is recorded as a finding and not hidden. The slide numbers of the real Summary were checked with `check_summary` and all exist (SM-2). You can repeat that check with `python manage.py check_summary <lecture id>`. **PDFs of 31 to 50 pages were not timed**, because the test lectures have 10 to 12 slides.
 
 **What is in scope (decided 2026-11-25).** Recall has **multiple choice quizzes only**. Fill-in-the-gaps and essay questions were dropped at the checkpoint after epic 3. The remaining work fitted before 15 December, but I cut them to give the reflection report and the hand-in checks more time and to keep a buffer. The quality check uses **one test lecture** (my own, `evaluation/testset/test-lecture-1.pdf`), not two, for the same reason. So what we check is the Summary and the multiple choice questions on that one lecture, and a result on one lecture does not show how the app behaves on other kinds of slides.
 
 **PDF requirements:** text-based PDF only. A PDF exported from PowerPoint works; a scanned or photographed one has no readable text. See Upload limits below.
 
+### The final check (story 5.2, 2026-12-09)
+
+**The tests.** The suite has **408 automatic tests**. They run without a `.env` file and never call Gemini (a test makes every AI function raise). On a fresh clone of `main` (commit 62e242b, before this story) `python manage.py test` ran **399 tests, all OK, in 451 seconds**. This story added 9 tests, and the full suite in the working folder then ran 408 tests, all OK, in 251 seconds. A run takes 4 to 8 minutes, depending on the computer. The tests prove the rules of the code (privacy, limits, scoring, validation, the pages). They do not prove that the AI writes good summaries or questions. That was checked by hand, see below.
+
+**The fresh clone.** I cloned `main` into a new folder. There was no `.env`, no key, and nothing was copied from the working folder. I followed only this README, in this order:
+
+1. Create the virtual environment.
+2. Install the pinned `requirements.txt`. No other package was needed.
+3. Run the tests.
+4. Start `python run.py`.
+5. Open the first page, `http://localhost:8000/` (the home page).
+6. Press **Try the demo**. Open the Summary and the Multiple choice quiz. Check one answer. It said "Not correct yet."
+7. Register an account and open the upload page. It said "Processing needs an API key. See the README."
+
+Every command worked as written. The check found four things that were not right, and all four are fixed:
+
+- Two template comments over several lines were printed as text on the Summary and quiz pages (`{# ... #}` only works on one line). They now use `{% comment %}`, and two tests fail if template text ever reaches a page or a multi-line `{# #}` comes back.
+- The AI notice still said Recall sends "your essay answers". Essay questions were cut, so this was wrong. The notice now says what is sent: the text of your slides, and the summary made from them (to write the quiz questions), and not your quiz answers. `NOTICE_VERSION` went from 1 to 2, so everyone must tick the notice again.
+- `.env.example` was missing 9 settings that the app reads (the AI time limits, the retry waits, the prompt size, the free-tier request limits, and the two file paths). It now lists every setting with a comment, `GEMINI_API_KEY=` stays empty, and a copy of it starts the app in Demo Mode, also when a placeholder key is set in the environment. Tests check this, and also that no `.env` file is tracked by git and no key-like text is in a committed file (only the files that `git ls-files` lists are read).
+- The README did not say that the tests take 4 to 8 minutes, how to open the quiz in the demo, or which PDF to upload with your own key. It now does.
+
+**What the fresh clone did not cover.** The pages were opened with HTTP requests, not in a browser, so layout, focus and the htmx swaps were not seen. I stopped `run.py` by ending its process, not with Ctrl+C. Only Windows 11 with Python 3.13 was tested, not Python 3.12, macOS or Linux. Nothing was run with a real key.
+
+**My manual browser tests.** I tested the app myself in a browser, for example the real timed Summary runs (see above), Ctrl+C in a real terminal (story 3.2), and on 2026-12-06 that **Skip question** sends one request and moves exactly one question (epic 4).
+
+**The reviewer subagents.** Separate AI reviewer subagents reviewed the planning documents and the stories. The plan files of the stories list what they found and what was decided, and the findings that were postponed are in `deferred-work.md`. A reviewer subagent is also an AI. It is a second look, not a human check.
+
+**My nurse review of the demo content.** I am a registered nurse. I checked the Summary and the questions of the example lecture (`example_lecture.json`) against my own 12 slides on hand hygiene. I corrected **7 of the 10 questions** (questions 2, 3, 4, 5, 6, 8 and 10) and **3 sentences of the Summary** (parts 3 and 4). The three Summary corrections were suggested by the AI coding assistant (Claude) and I checked each one against my slides. I also found **one claim the slides do not support**: the AI wrote that damaged skin makes hands harder to clean, but the slide says damaged skin can make staff clean their hands less often. It was in the Summary and in question 8, and both were corrected. All 13 corrections are in the `edits` list of `example_lecture.json`, with the original AI text, the corrected text, the slide numbers and the reason. This check covers this one lecture only.
+
+**What was left out, and why.**
+
+- **Fill-in-the-gaps and essay quizzes.** Cut at the checkpoint on 25 November 2026, to give the reflection report and the hand-in checks more time. Recall has multiple choice quizzes only. Some wording from the design still mentions them (for example the wireframes `07-quiz-fill-in-the-gaps.md` and `08-quiz-essay.md` and the planning documents); the app does not.
+- **The automatic evaluation (Milestone 6).** Cut on 9 December 2026 because of the deadline. The manual review of the example lecture against my slides (above) was done instead. So there is **no measured accuracy figure** for the summaries or questions, and no comparison of prompts. The quality check also rests on one test lecture.
+- **Delete a lecture, report a question, text size and the accessibility check.** These were planned as "if time" (epics 9 and 10) and were never built, so the app has no delete button, no "Report this question" button and no text size control, even though some wireframes show them. No Lighthouse or other accessibility audit was run, so the accessibility of the pages is not checked. There is no way to delete a lecture in the app.
+- **The items in `_bmad-output/initiative-recall/deferred-work.md` (19 entries, 1 of them already closed).** They were found by reviews and tests, each with a note of why it was postponed. Among others: limits that matter only if the app is deployed (a memory cap for PDF reading, clearing old demo sessions, a time zone change, stopping `run.py` with SIGTERM on macOS or Linux); rare edge cases in the background jobs and in Start again; the CRITICAL lines django-q2 prints on Ctrl+C; three small design gaps (the Try again message from My lectures, the message when the retry and upload limits are both used, a lecture refused for too much text); what a later delete function must do with quiz attempts; and ideas to tune the question prompt after the nurse check (unclear options and overlapping questions in a first set of 10 questions). None of the open ones stops the demo or the steps in this README.
+- **Not checked:** PDFs of 31 to 50 pages (never timed), image-heavy slides, other lecture topics, Python 3.12, macOS and Linux, Ctrl+C on the fresh clone, and any use with more than one user at the same time.
+
 ## Upload limits
 
-Log in and open **Upload** (`/lectures/upload/`) to add one PDF.
+Log in and open **Upload** (`/lectures/upload/`) to add one PDF. Without a key the page says "Processing needs an API key. See the README." (see "Using your own Gemini key"). **Sample to upload:** if you have your own key, use `evaluation/testset/test-lecture-1.pdf`, a 12-slide hand hygiene lecture made by the builder. It is in the repository, contains no lecturer material and is described in `evaluation/testset/test-lecture-1-NOTE.md`.
 
 - **10 MB** at most. Reading stops at 10 MB plus one byte.
 - **50 pages** at most.
@@ -117,7 +156,7 @@ Log in and open **Upload** (`/lectures/upload/`) to add one PDF.
 
 **AI notice.** Before the first upload, the upload page shows this notice and the user must tick "I have read this notice about Google's terms." The server refuses any upload without a current acknowledgement. If the notice changes, `NOTICE_VERSION` goes up and everyone must tick again.
 
-> Recall sends your slides and your essay answers to Google's Gemini API. This is what Google's terms say.
+> Recall sends the text of your slides to Google's Gemini API. It also sends the summary it makes from your slides, to write the quiz questions. It does not send your quiz answers. This is what Google's terms say.
 >
 > **Unpaid quota** ("Unpaid Services"):
 > - Free tier: "Content used to improve our products"
@@ -145,7 +184,7 @@ Recall starts without a key: you can then try the example lecture (see "Demo Mod
 1. Copy `.env.example` to `.env` (if you have not already). `.env` is ignored by git; never commit it and never paste a key into any other file.
 2. Set `GEMINI_API_KEY=` to your key in `.env`. An empty value, a placeholder such as `your_key_here` or a value that does not look like a key counts as no key, and the app stays in Demo Mode.
 3. `GEMINI_MODEL` is the model name. Leave it empty for the default `gemini-3.5-flash-lite`. The choice, the free-tier limits and the fallback `gemini-3.1-flash-lite` (not tested) are in `docs/ai-model-choice.md`.
-4. Start the app as usual. Only the background worker calls the AI, one call at a time, with a wait of at most `RATE_WAIT_MAX_S` seconds and a per-call timeout of `AI_CALL_TIMEOUT_S`. When Google answers 503 or 429, Recall waits briefly, tries once more, and then shows a calm message. The key never appears in logs or messages.
+4. Start the app as usual, register, and upload the sample PDF `evaluation/testset/test-lecture-1.pdf` (see "Upload limits"). Only the background worker calls the AI, one call at a time, with a wait of at most `RATE_WAIT_MAX_S` seconds and a per-call timeout of `AI_CALL_TIMEOUT_S`. When Google answers 503 or 429, Recall waits briefly, tries once more, and then shows a calm message. The key never appears in logs or messages.
 
 The free tier means Google may use what you send to improve its products; see the AI notice above. In v1 the free key is for the builder's own use, locally.
 
@@ -201,7 +240,7 @@ Open the **Multiple choice** tab of a Ready lecture (`/lectures/<id>/quiz/choice
 Try Recall with no API key and no account.
 
 1. Follow "Install and start". No `.env` file is needed. `python run.py` loads the example lecture before it starts (`python manage.py load_example`; it is safe to run again).
-2. Open http://localhost:8000/ and press **Try the demo** (the link is also on the log in page).
+2. Open http://localhost:8000/ and press **Try the demo** (the link is also on the log in page). You land on the Summary of the example lecture. Press the **Multiple choice** tab, choose an option and press **Check answer** to see "Correct." or "Not correct yet.". The **Results** tab shows your score once you have finished the quiz.
 
 **What you can do:** read the Summary and key terms, take the multiple choice quiz, skip questions, see your score and the Review List, and start again. Your answers are not saved in the quiz tables. They are kept in your browser session, which can last up to two weeks, also after you close the browser. After you log out or clear this site's cookies, you no longer see them.
 

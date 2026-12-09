@@ -1,5 +1,5 @@
 # tickets.toml for initiative-recall: the epics in build order.
-# `tier` is our own key (tickets.py ignores it): must-have, if-time or dropped (epics 7 and 8, 2026-11-25; their epic files have status: dropped).
+# `tier` is our own key (tickets.py ignores it): must-have, if-time or dropped (epics 7 and 8, 2026-11-25; epic 6, 2026-12-09; their epic files have status: dropped).
 
 [[epic]]
 id = 1
@@ -56,7 +56,8 @@ after = [
   { epic = 3, needs = "Summary generation and its validators to evaluate" },
   { epic = 4, needs = "Multiple Choice generation to evaluate" },
 ]
-tier = "must-have"
+# cut 9 Dec 2026 because of the deadline; manual review against the slides instead
+tier = "dropped"
 
 [[epic]]
 id = 7

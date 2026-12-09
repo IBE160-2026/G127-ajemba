@@ -86,7 +86,7 @@ Example messages:
 
 Shown on the Upload page before the first upload (FR-6). It repeats what Google's Gemini API terms say, in Google's own words, no more and no less. The quoted lines are legal text: the 12-word rule and the word list above do not apply to them, and they must not be reworded. The source, the dates and the quotes are in `architecture-recall/gemini-terms-checked-2026-10-17.md`; the architecture (AD-16) keeps the notice in step with that file.
 
-> Recall sends your slides and your essay answers to Google's Gemini API. This is what Google's terms say.
+> Recall sends the text of your slides to Google's Gemini API. It also sends the summary it makes from your slides, to write the quiz questions. It does not send your quiz answers. This is what Google's terms say.
 >
 > **Unpaid quota** ("Unpaid Services"):
 > - Free tier: "Content used to improve our products"

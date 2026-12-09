@@ -7,12 +7,18 @@ When Google's text changes: change the quotes here and raise NOTICE_VERSION, so 
 must read the notice again.
 """
 
-NOTICE_VERSION = 1
+# Version 2 (2026-12-09): the intro no longer says "essay answers" (essay questions were cut) and now
+# says exactly what is sent. Everyone who ticked version 1 must tick again.
+NOTICE_VERSION = 2
 TERMS_URL = "https://ai.google.dev/gemini-api/terms"
 TERMS_LINK_TEXT = "Gemini API Additional Terms of Service"
 CHECKED_ON = "2026-10-17"
 
-INTRO = "Recall sends your slides and your essay answers to Google's Gemini API. This is what Google's terms say."
+INTRO = (
+    "Recall sends the text of your slides to Google's Gemini API. "
+    "It also sends the summary it makes from your slides, to write the quiz questions. "
+    "It does not send your quiz answers. This is what Google's terms say."
+)
 OUTRO = "Only upload files you are allowed to share."
 CHECKBOX_LABEL = "I have read this notice about Google's terms."
 SHORT_LINE = "You have read the notice about Google's terms."

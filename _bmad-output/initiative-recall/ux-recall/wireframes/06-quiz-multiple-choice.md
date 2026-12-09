@@ -36,7 +36,8 @@ Reached from: the "Multiple choice" tab. Phone: the tab row scrolls with the ful
 |  +--------------------------------------------------------------------+  |
 |  |  What is an update anomaly?                                        |  |
 |  |                                                                    |  |
-|  |  (•) A. A table has too many columns            – Your answer      |  |
+|  |  (•) A. A table has too many columns                               |  |
+|  |         – Your answer, not correct                                 |  |
 |  |  ( ) B. The same fact is stored twice and one   ✓ Correct answer   |  |
 |  |         copy is not changed                                        |  |
 |  |  ( ) C. A key is missing from a table                              |  |
