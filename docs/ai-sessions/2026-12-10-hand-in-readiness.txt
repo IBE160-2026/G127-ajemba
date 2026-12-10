@@ -1,0 +1,975 @@
+ ▐▛███▛█   Claude Code v2.1.341
+▝▜██████▀  Sonnet 5.5 · Claude Pro
+ ▝▝   ▝▝   ~\OneDrive\Desktop\Himolde\IBE160\IBE160\productbrief.md\G127-aj…
+
+
+❯ Use bmad-build for issue #36: hand-in readiness. The examiner will create     
+  their own Gemini key, run the app locally and grade it against the PRD. No    
+  real Gemini calls in this story; I will do the real test myself in the        
+  browser.                                                                      
+  Scope:                                                                        
+  A. README, from the examiner's point of view: check that the API key section  
+  says exactly which key is needed (Gemini API key from Google AI Studio, free  
+  tier), how to set it (copy .env.example to .env, set GEMINI_API_KEY), which   
+  model is the default and which is the fallback, what to do if a model returns 
+  "limit: 0" or 429 (set GEMINI_MODEL), how many AI calls one lecture uses      
+  (summary and quiz), and the daily limits in the app. Verify every claim       
+  against settings.py, core/ai_client.py and .env.example. Never open .env.     
+  B. PRD: add a short, clear "Scope at hand-in (v1)" section near the top: what 
+  is built, what was cut and why (fill-in-the-gaps and essay on 25 Nov; the     
+  automatic evaluation on 9 Dec; epics 9 and 10 not built), and one test        
+  lecture instead of two, pointing to the README section "What we checked and   
+  what we did not". Fix the two places that still say "essay answers". Do not   
+  rewrite the history of the document; mark the cuts and keep the change log.   
+  C. Hand-in check, read-only, and report to me:                                
+  - every local and remote branch, and whether anything is not merged into main 
+  - whether .env, db.sqlite3, uploaded lecture files or other private files     
+  have ever been committed: use git log --all --oneline -- <path> (commit IDs   
+  only)                                                                         
+  - whether any key-like string has ever been in the history: use git log --all 
+  --oneline -S "AIza" (commit IDs only, never print file contents or patches)   
+  - that .gitignore covers .env, the database and uploads                       
+  - any stray or large files that should not be handed in                       
+    Plan first and wait for my approval. Run the review step with a reviewer    
+  subagent and show me all findings before fixing anything.                     
+    Follow CLAUDE.md: never git add, commit or push; never read .env;           
+  .venv/Scripts/python for every Python command; Edit tool for file changes,    
+  not heredoc scripts; date before log times.                                   
+
+● Skill(bmad-build)
+  ⎿  Loaded skill
+
+  Read 2 files, ran 3 shell commands (ctrl+o to expand)
+
+● Answered Claude's questions:
+  ⎿  · The working tree on branch hand-in-readiness is not clean: 
+     docs/refleksjonsrapport.md is modified (11 insertions, 3 deletions) and 
+     _bmad-output/initiative-recall/demo-candidates.md is untracked. Neither is 
+     part of issue #36. How should I treat them? → Leave them alone 
+     (Recommended)
+
+  Searched for 1 pattern, read 2 files, ran 8 shell commands (ctrl+o to expand)
+
+● Write(_bmad-output\initiative-recall\plan-gh-36-hand-in-readiness.md)
+  ⎿  Wrote 63 lines to
+     _bmad-output\initiative-recall\plan-gh-36-hand-in-readiness.md
+       1 ---
+       2 title: 'GH-36 Hand-in readiness: README key section, PRD scope a
+         t hand-in, hand-in git check'
+       3 type: 'chore'
+       4 ticket: ''
+       5 created: '2026-12-10'
+       6 status: 'draft'
+       7 baseline_revision: 'a9926963352fa3a04e44643f01fed53a54160982'
+       8 route: 'oneshot'
+       9 route_source: 'auto'
+     … +54 lines (ctrl+o to expand)
+
+● I've investigated and written the plan. Nothing in the repo has been changed
+  except the plan file itself.
+
+  Plan: _bmad-output/initiative-recall/plan-gh-36-hand-in-readiness.md (status
+  draft, risk low, oneshot, about 60 changed lines)
+
+  What the investigation found
+  - README key section:
+    - Fallback model: The README says the fallback gemini-3.1-flash-lite is "not
+      tested". docs/ai-model-choice.md and the README's own "What we checked"
+      section say it was tested on 2026-11-25 (Ready in 8 seconds). The
+      settings.py:230 comment also says "untested".
+    - Missing from the key section: the limit: 0 / 429 advice, the number of AI
+      calls per lecture, and one place that lists the daily limits.
+  - Calls per lecture: one summary call, plus one quiz call on the first open of
+    the Multiple choice tab. The worst case is up to 12 requests each (3
+    validation tries × 4 busy tries). A limit: 0 answer is never retried.
+  - Daily limits: 30 AI calls per user, 200 in total, and 5 uploads per user.
+    The free-tier counters are 15 per minute and 500 per day.
+  - PRD "essay answers": it appears at §4.2 (line 138) and §6.1 (line 446). It
+    also appears in the Test Set glossary entry, FR-17/FR-29 and the Demo Mode
+    text (lines 74, 332, 372). I plan to fix only the two privacy sentences and
+    leave the dropped-feature text under the new scope section.
+  - Uploads: PDFs are not kept. Only the page text goes into the database, so
+    there should be no uploaded files to commit.
+  - Dirty tree: docs/refleksjonsrapport.md and demo-candidates.md are
+    uncommitted and unrelated. I will not touch them.
+
+  What I will do after approval
+  1. Edit the README key section.
+  2. Change the settings.py comment from "untested" to "tested" (comment only).
+  3. Add the PRD section "Scope at hand-in (v1)" after §0. I will also fix the
+     two privacy sentences and add a §17 change-log entry, without rewriting §16
+     or the FR text.
+  4. Run the read-only git and file check and report it with commit IDs only.
+  5. Run the reviewer subagent and show you all findings before fixing anything.
+
+  Decision for you: the settings.py comment is outside the A/B/C scope you
+  listed. Say if you would rather I only report it.
+
+  Approve and continue, approve and stop, or tell me what to change?
+
+✻ Cooked for 1m 16s · done 1:05 PM
+
+❯ Approved and continue. Yes to the settings.py comment change (comment only).  
+  After the edits, run the tests that check the README and settings (config     
+  tests), then the full suite with .venv/Scripts/python and no .env, and show   
+  me the totals. Then the reviewer subagent, findings before fixes.             
+
+● Update(_bmad-output\initiative-recall\plan-gh-36-hand-in-readiness.md)
+  ⎿  Added 1 line, removed 1 line
+      3  type: 'chore'
+      4  ticket: ''
+      5  created: '2026-12-10'
+      6 -status: 'draft'                                                 
+      6 +status: 'in-progress'                                           
+      7  baseline_revision: 'a9926963352fa3a04e44643f01fed53a54160982'
+      8  route: 'oneshot'
+      9  route_source: 'auto'
+
+● Update(README.md)
+  ⎿  Added 8 lines, removed 3 lines
+      179 
+      180  ## Using your own Gemini key
+      181 
+      182 -Recall starts without a key: you can then try the example lect
+          -ure (see "Demo Mode"), but not upload your own slides. To use 
+          -the real AI, make your own free key in Google AI Studio.      
+      182 +Recall starts without a key: you can then try the example lect
+          +ure (see "Demo Mode"), but not upload your own slides. To use 
+          +the real AI you need **one key: a Gemini API key from Google A
+          +I Studio (<https://aistudio.google.com/>), on the free tier.**
+          + No payment and no other key is needed.                       
+      183 
+      184  1. Copy `.env.example` to `.env` (if you have not already). `.
+           env` is ignored by git; never commit it and never paste a key
+           into any other file.
+      185  2. Set `GEMINI_API_KEY=` to your key in `.env`. An empty value
+           , a placeholder such as `your_key_here` or a value that does n
+           ot look like a key counts as no key, and the app stays in Demo
+            Mode.
+      186 -3. `GEMINI_MODEL` is the model name. Leave it empty for the de
+          -fault `gemini-3.5-flash-lite`. The choice, the free-tier limit
+          -s and the fallback `gemini-3.1-flash-lite` (not tested) are in
+          - `docs/ai-model-choice.md`.                                   
+      187 -4. Start the app as usual, register, and upload the sample PDF
+          - `evaluation/testset/test-lecture-1.pdf` (see "Upload limits")
+          -. Only the background worker calls the AI, one call at a time,
+          - with a wait of at most `RATE_WAIT_MAX_S` seconds and a per-ca
+          -ll timeout of `AI_CALL_TIMEOUT_S`. When Google answers 503 or 
+          -429, Recall waits briefly, tries once more, and then shows a c
+          -alm message. The key never appears in logs or messages.       
+      186 +3. **Model.** Leave `GEMINI_MODEL` empty to use the default `g
+          +emini-3.5-flash-lite`. The fallback is `gemini-3.1-flash-lite`
+          +; it was tested on 2026-11-25 (see "What we checked and what w
+          +e did not"). The choice and the free-tier limits are in `docs/
+          +ai-model-choice.md`.                                          
+      187 +4. **If a model answers `limit: 0` or 429.** Your free key may
+          + have no quota for that model, or Google may be busy. Set `GEM
+          +INI_MODEL=gemini-3.1-flash-lite` in `.env` (or another model y
+          +our AI Studio page shows quota for), stop the app with Ctrl+C 
+          +and start it again. Recall never retries an answer that says `
+          +limit: 0`, because waiting cannot help. A 503 or 429 without `
+          +limit: 0` is tried again up to 3 times (see "How processing wo
+          +rks"), and then the lecture shows the plain message and a **Tr
+          +y again** button.                                             
+      188 +5. Start the app as usual, register, and upload the sample PDF
+          + `evaluation/testset/test-lecture-1.pdf` (see "Upload limits")
+          +. Only the background worker calls the AI, one call at a time,
+          + with a wait of at most `RATE_WAIT_MAX_S` seconds and a per-ca
+          +ll timeout of `AI_CALL_TIMEOUT_S`. The key never appears in lo
+          +gs or messages.                                               
+      189 
+      190 +**How many AI calls one lecture uses.** Normally **2**: one fo
+          +r the summary, made after the upload, and one for the multiple
+          + choice quiz, made the first time you open the quiz of a Ready
+          + lecture. In the worst case (bad answers and a busy Google) on
+          +e summary can use up to 12 requests and the quiz the same, bec
+          +ause every try counts. Opening a quiz that is already made use
+          +s no call.                                                    
+      191 +                                                              
+      192 +**Daily limits in the app.** Each user: 5 uploads (`UPLOADS_PE
+          +R_DAY`) and 30 AI calls (`AI_CALLS_PER_USER_PER_DAY`). All use
+          +rs together: 200 AI calls (`AI_CALLS_GLOBAL_PER_DAY`). The day
+          + starts at midnight in `LIMIT_TIME_ZONE` (Europe/Oslo). When a
+          + limit is used up, no job is queued and the user sees a messag
+          +e. Separately, the app keeps to the free-tier limits of your k
+          +ey: `AI_REQUESTS_PER_MINUTE` (15) and `AI_REQUESTS_PER_DAY` (5
+          +00). Change them in `.env` if your AI Studio page shows other 
+          +numbers. Demo Mode uses no AI calls.                          
+      193 +                                                              
+      194  The free tier means Google may use what you send to improve it
+           s products; see the AI notice above. In v1 the free key is for
+            the builder's own use, locally.
+      195 
+      196  ## How processing works
+
+● Update(config\settings.py)
+  ⎿  Added 1 line, removed 1 line
+      227 
+      228  GEMINI_API_KEY = _usable_gemini_key(env.str("GEMINI_API_KEY",
+           default=""))
+      229  GEMINI_KEY_PRESENT = bool(GEMINI_API_KEY)
+      230 -# The model name is a setting (docs/ai-model-choice.md). Fallb
+          -ack: gemini-3.1-flash-lite (untested).                        
+      230 +# The model name is a setting (docs/ai-model-choice.md). Fallb
+          +ack: gemini-3.1-flash-lite (tested 2026-11-25).               
+      231  GEMINI_MODEL = env.str("GEMINI_MODEL", default="").strip() or
+           "gemini-3.5-flash-lite"
+      232 
+      233  # AI bounds (AD-4.5), in seconds, and the prompt size backstop
+            (AD-5.6).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 16 lines
+      11 
+      12  This PRD defines version 1 of Recall for the builder (a solo st
+          udent on the IBE160 course), the lecturer and examiner who grad
+          e the project, and the downstream BMAD steps (UX, architecture,
+           epics and stories). It builds on `brief-recall/brief-recall.md
+          ` and on the lecturer's feedback (`tilbakemelding-product-brief
+          .md`); it does not repeat them. The brief was revised after tha
+          t feedback, and the repository history shows how the plan devel
+          oped. Vocabulary is anchored in the Glossary (§3). Features are
+           grouped with numbered functional requirements (FR-N) nested in
+          side, and each has testable consequences. Section 5 is the dedi
+          cated section on how the quality of the AI's output is checked,
+           as the lecturer asked. The builder confirmed every inferred de
+          cision on 2026-10-06; they are recorded in §11.
+      13 
+      14 +## Scope at hand-in (v1)                                       
+      15 +                                                               
+      16 +*Added 2026-12-10. This PRD is kept as it was written; the sect
+         +ions below still describe the plan. This section says what was 
+         +delivered. Where it differs, this section is right. The decisio
+         +ns are in §16 and §17.*                                        
+      17 +                                                               
+      18 +**Built:** registration, login and private lectures (FR-1, FR-2
+         +); upload of one text-based PDF with checks, the AI notice and 
+         +a daily limit (FR-3 to FR-7); the Summary with Source Reference
+         +s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+         +th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+         +ctures and results (FR-20 in part: the lecture list and results
+         + are saved, but there is no delete); Demo Mode and running from
+         + the README (FR-23, FR-24); the AI call limits, retries and che
+         +cks that run every time the AI is called (§5.3).               
+      19 +                                                               
+      20 +**Cut, and why:**                                              
+      21 +                                                               
+      22 +- **Fill-in-the-gaps and essay questions with feedback (§4.5, §
+         +4.6, FR-14 to FR-17, FR-29).** Cut at the checkpoint on 25 Nove
+         +mber 2026. The remaining work would have fitted before the dead
+         +line, but the builder cut them to give the reflection report an
+         +d the hand-in checks more time and to keep a buffer. v1 has mul
+         +tiple choice only.                                             
+      23 +- **The automatic evaluation on the Test Set (§5.4, FR-27 to FR
+         +-31, SM-10).** Cut on 9 December 2026 because of the deadline. 
+         +A manual check of the example lecture against the slides was do
+         +ne instead. There is no measured accuracy figure and no compari
+         +son of prompts.                                                
+      24 +- **Epics 9 and 10 were not built:** deleting a lecture (FR-21)
+         +, reporting a wrong question (FR-22), the text size control and
+         + the accessibility audit (§6.3). The app has no delete button a
+         +nd no "Report this question" button. No Lighthouse or other acc
+         +essibility audit was run.                                      
+      25 +                                                               
+      26 +**One test lecture instead of two.** The Test Set (FR-26) has o
+         +ne lecture, `evaluation/testset/test-lecture-1.pdf`, not two, s
+         +o a result does not show how the app behaves on other slides.  
+      27 +                                                               
+      28 +What was checked, what was not, and the numbers: README, sectio
+         +n "What we checked and what we did not".                       
+      29 +                                                               
+      30  ## 1. Vision
+      31 
+      32  Recall is a web app that turns a lecture PDF into a plain-langu
+          age summary of the key points and then tests the student's unde
+          rstanding with three kinds of questions: multiple choice, fill-
+          in-the-gaps, and essay questions with written feedback. A stude
+          nt uploads the slides after a lecture and in about fifteen minu
+          tes knows what they understood and where to spend their study t
+          ime.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      15 
+      16  *Added 2026-12-10. This PRD is kept as it was written; the sect
+          ions below still describe the plan. This section says what was
+          delivered. Where it differs, this section is right. The decisio
+          ns are in §16 and §17.*
+      17 
+      18 -**Built:** registration, login and private lectures (FR-1, FR-2
+         -); upload of one text-based PDF with checks, the AI notice and 
+         -a daily limit (FR-3 to FR-7); the Summary with Source Reference
+         -s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+         -th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+         -ctures and results (FR-20 in part: the lecture list and results
+         - are saved, but there is no delete); Demo Mode and running from
+         - the README (FR-23, FR-24); the AI call limits, retries and che
+         -cks that run every time the AI is called (§5.3).               
+      18 +**Built:** registration, login and private lectures (FR-1, FR-2
+         +); upload of one text-based PDF with checks, the AI notice and 
+         +a daily limit (FR-3 to FR-7); the Summary with Source Reference
+         +s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+         +th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+         +ctures and results (FR-20, but no delete); Demo Mode and runnin
+         +g from the README (FR-23, FR-24); versioned prompts (FR-25); th
+         +e structure, grounding and retry checks that run every time the
+         + AI is called (FR-27, §5.3); the AI call limits.               
+      19 
+      20  **Cut, and why:**
+      21 
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      20  **Cut, and why:**
+      21 
+      22  - **Fill-in-the-gaps and essay questions with feedback (§4.5, §
+          4.6, FR-14 to FR-17, FR-29).** Cut at the checkpoint on 25 Nove
+          mber 2026. The remaining work would have fitted before the dead
+          line, but the builder cut them to give the reflection report an
+          d the hand-in checks more time and to keep a buffer. v1 has mul
+          tiple choice only.
+      23 -- **The automatic evaluation on the Test Set (§5.4, FR-27 to FR
+         --31, SM-10).** Cut on 9 December 2026 because of the deadline. 
+         -A manual check of the example lecture against the slides was do
+         -ne instead. There is no measured accuracy figure and no compari
+         -son of prompts.                                                
+      23 +- **The automatic evaluation on the Test Set (§5.4, FR-28, FR-3
+         +0, SM-10).** Cut on 9 December 2026 because of the deadline. A 
+         +manual check of the example lecture against the slides was done
+         + instead. There is no measured accuracy figure and no compariso
+         +n of prompts.                                                  
+      24  - **Epics 9 and 10 were not built:** deleting a lecture (FR-21)
+          , reporting a wrong question (FR-22), the text size control and
+           the accessibility audit (§6.3). The app has no delete button a
+          nd no "Report this question" button. No Lighthouse or other acc
+          essibility audit was run.
+      25 
+      26  **One test lecture instead of two.** The Test Set (FR-26) has o
+          ne lecture, `evaluation/testset/test-lecture-1.pdf`, not two, s
+          o a result does not show how the app behaves on other slides.
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      21 
+      22  - **Fill-in-the-gaps and essay questions with feedback (§4.5, §
+          4.6, FR-14 to FR-17, FR-29).** Cut at the checkpoint on 25 Nove
+          mber 2026. The remaining work would have fitted before the dead
+          line, but the builder cut them to give the reflection report an
+          d the hand-in checks more time and to keep a buffer. v1 has mul
+          tiple choice only.
+      23  - **The automatic evaluation on the Test Set (§5.4, FR-28, FR-3
+          0, SM-10).** Cut on 9 December 2026 because of the deadline. A
+          manual check of the example lecture against the slides was done
+           instead. There is no measured accuracy figure and no compariso
+          n of prompts.
+      24 -- **Epics 9 and 10 were not built:** deleting a lecture (FR-21)
+         -, reporting a wrong question (FR-22), the text size control and
+         - the accessibility audit (§6.3). The app has no delete button a
+         -nd no "Report this question" button. No Lighthouse or other acc
+         -essibility audit was run.                                      
+      24 +- **Epics 9 and 10 were not built:** deleting a lecture (FR-21)
+         +, reporting a wrong question (FR-22, FR-31), the text size cont
+         +rol and the accessibility audit (§6.3). The app has no delete b
+         +utton and no "Report this question" button. No Lighthouse or ot
+         +her accessibility audit was run.                               
+      25 
+      26  **One test lecture instead of two.** The Test Set (FR-26) has o
+          ne lecture, `evaluation/testset/test-lecture-1.pdf`, not two, s
+          o a result does not show how the app behaves on other slides.
+      27 
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      151 
+      152  #### FR-6: Notice about external AI processing
+      153 
+      154 -Before a User's first upload, the app states that lecture cont
+          -ent and essay answers are sent to an external AI service, and 
+          -the User must acknowledge this. The service is Google Gemini o
+          -n its free tier. The notice repeats what Google's Gemini API t
+          -erms say about data use, in Google's own words and no more, in
+          -cluding the passage for users in the EEA, Switzerland and the 
+          -UK. The exact text is in `ux-recall/EXPERIENCE.md` (Upload not
+          -ice).                                                         
+      154 +Before a User's first upload, the app states that lecture cont
+          +ent (the slide text, and the summary made from it) is sent to 
+          +an external AI service, and the User must acknowledge this. Th
+          +e service is Google Gemini on its free tier. The notice repeat
+          +s what Google's Gemini API terms say about data use, in Google
+          +'s own words and no more, including the passage for users in t
+          +he EEA, Switzerland and the UK. The exact text is in `ux-recal
+          +l/EXPERIENCE.md` (Upload notice).                             
+      155 
+      156  **Consequences (testable):**
+      157  - A User who has not acknowledged the notice cannot upload a P
+           DF.
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      459 
+      460  ### 6.1 Privacy and Data
+      461 
+      462 -- Lecture content and the student's essay answers are sent to 
+          -an external AI service (Google Gemini, free tier). Google's te
+          -rms for unpaid quota say that the content is used to improve i
+          -ts products and that human reviewers may read it; for users in
+          - the EEA, Switzerland and the UK, the terms for paid services 
+          -apply to unpaid quota too. The app quotes these terms before u
+          -pload (FR-6). In v1 the free Gemini key is used only by the bu
+          -ilder, as the developer, locally. The examiner uses Demo Mode 
+          -or their own key. Offering Recall to other users in the EEA, S
+          -witzerland or the UK requires a paid key under Google's terms.
+          - During development, only the builder's own or freely licensed
+          - slides are sent.                                             
+      462 +- Lecture content (the slide text, and the summary made from i
+          +t) is sent to an external AI service (Google Gemini, free tier
+          +). Google's terms for unpaid quota say that the content is use
+          +d to improve its products and that human reviewers may read it
+          +; for users in the EEA, Switzerland and the UK, the terms for 
+          +paid services apply to unpaid quota too. The app quotes these 
+          +terms before upload (FR-6). In v1 the free Gemini key is used 
+          +only by the builder, as the developer, locally. The examiner u
+          +ses Demo Mode or their own key. Offering Recall to other users
+          + in the EEA, Switzerland or the UK requires a paid key under G
+          +oogle's terms. During development, only the builder's own or f
+          +reely licensed slides are sent.                               
+      463  - Passwords are handled by an established authentication appro
+           ach and never stored in plain text (FR-1).
+      464  - API keys are kept in `.env`, which is excluded from Git; `.e
+           nv.example` is committed.
+      465  - Copyrighted course material is never added to the repository
+           ; test data is the builder's own or freely licensed slides.
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      2  title: Recall
+      3  status: final
+      4  created: 2026-10-06
+      5 -updated: 2026-11-03                                             
+      5 +updated: 2026-12-10                                             
+      6  ---
+      7 
+      8  # PRD: Recall
+
+● Now the §17 change log entry, appended after §16.
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 9 lines
+      682 
+      683  - **Quiz types (FR-14 to FR-17, §8.3):** Fill-in-the-Gaps (epi
+           c 7) and Essay questions with feedback (epic 8) are dropped. v
+           1 keeps Multiple Choice only. Reason: the remaining work fitte
+           d, but the builder cut it to give the reflection report and th
+           e hand-in checks more time and to keep a buffer before 15 Dece
+           mber. The text of FR-14 to FR-17 and FR-29 stays as written; t
+           hey are not delivered in v1.
+      684  - **Test Set size (FR-26, SM-10, §5.7):** 1 Test Set Lecture i
+           nstead of 2. Only Test Lecture 1, the builder's own PowerPoint
+            export (`evaluation/testset/test-lecture-1.pdf`), is evaluate
+           d. There is no second, freely licensed deck. This changes §15,
+            which said 2 lectures. Reason: the remaining work fitted, but
+            the builder cut it to give the reflection report and the hand
+           -in checks more time and to keep a buffer before 15 December.
+      685 +                                                              
+      686 +## 17. Changes at hand-in (2026-12-10)                        
+      687 +                                                              
+      688 +GitHub issue #36. No requirement was rewritten; the cuts are m
+          +arked in the new section "Scope at hand-in (v1)" near the top.
+      689 +                                                              
+      690 +- **Scope at hand-in (v1) added** after §0: what was built, wh
+          +at was cut and why, one test lecture. It points to the README 
+          +section "What we checked and what we did not".                
+      691 +- **Automatic evaluation cut (FR-28, FR-30, SM-10), 9 December
+          + 2026**, because of the deadline. The README records the manua
+          +l check of the example lecture instead.                       
+      692 +- **Epics 9 and 10 not built:** delete a lecture (FR-21), repo
+          +rt a question (FR-22, FR-31), text size and accessibility audi
+          +t.                                                            
+      693 +- **Privacy sentences corrected (§4.2 FR-6, §6.1):** "essay an
+          +swers" became "the slide text, and the summary made from it". 
+          +The app sends no quiz answers. This matches the upload notice 
+          +(`NOTICE_VERSION` 2). Other mentions of essay answers (glossar
+          +y, FR-17, FR-29, Demo Mode) belong to the dropped essay featur
+          +e and stay as written.                                        
+
+  Searched for 1 pattern, ran 2 shell commands (ctrl+o to expand)
+● RECALL_ENV_FILE lets me run the suite as if there were no .env, without moving
+  or opening yours.
+
+  Ran 5 shell commands (ctrl+o to expand)
+
+● Agent(Review hand-in docs diff)
+  ⎿  Backgrounded agent (↓ to manage · ctrl+o to expand)
+
+● The edits and tests are done, and the reviewer subagent is running now. I'll
+  show you its findings before I fix anything.
+
+  Test totals (no .env, using RECALL_ENV_FILE pointed at a missing file and an
+  empty key; I never opened your .env)
+  - Config tests: 25 ran, OK.
+  - Full suite: 408 ran, OK, in 247 seconds. It matches the README's count.
+
+  Edits made (nothing added, committed or pushed)
+  - README.md has a rewritten "Using your own Gemini key" section:
+    - It names the key and the setup.
+    - The default model is gemini-3.5-flash-lite. The fallback
+      gemini-3.1-flash-lite is now marked as tested (it said "not tested").
+    - A limit: 0 or 429 answer: set GEMINI_MODEL and restart. limit: 0 is never
+      retried.
+    - A lecture normally uses 2 AI calls, a summary and a quiz. Worst case is up
+      to 12 each.
+    - The daily limits are listed in one place.
+  - config/settings.py:230 has the comment changed to "tested 2026-11-25". Only
+    the comment changed.
+  - The PRD has a new "Scope at hand-in (v1)" section after §0. It covers what
+    was built, the cuts (25 Nov quiz types, 9 Dec evaluation, epics 9 and 10)
+    and the one test lecture, and points to the README. I fixed the two "essay
+    answers" sentences (§4.2 FR-6 and §6.1). I added a §17 change-log entry and
+    set updated to 2026-12-10. I did not touch §16.
+  - I listed FR-27 as built, not cut: its structure and retry checks run on
+    every AI call.
+  - I left three other mentions of essay answers as they were (the Test Set
+    glossary entry, FR-29 and the Demo Mode text). They belong to the dropped
+    essay feature, which the new scope section covers.
+
+  Hand-in check (read-only)
+
+  ┌───────────────┬─────────────────────────────────────────────────────────┐
+  │     Check     │                         Result                          │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Branches      │ 18 local and 18 remote branches, none unmerged into     │
+  │               │ main. main equals origin/main.                          │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ .env ever     │ No (0 commits)                                          │
+  │ committed     │                                                         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ db.sqlite3,   │                                                         │
+  │ -wal, -shm    │ No                                                      │
+  │ ever          │                                                         │
+  │ committed     │                                                         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Uploaded      │ None in the history. PDFs are not stored, and there is  │
+  │ lecture files │ no MEDIA setting.                                       │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ PDFs ever     │ Only evaluation/testset/test-lecture-1.pdf (33fe73c)    │
+  │ committed     │ and the encrypted test fixture (6320d8d). Both are      │
+  │               │ expected.                                               │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ "AIza" in the │ Found in e652b1b and 2ee471e. Neither has a full-length │
+  │  history      │  key: no AIza plus 35 characters appears anywhere in    │
+  │               │ the history or the current files.                       │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ Covers .env and .env.*, with .env.example kept. It also │
+  │ .gitignore    │  covers the database files, logs/ and *.log. There is   │
+  │               │ no uploads/ entry, but nothing is stored there.         │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ The largest tracked file is 324 KB, and there are no    │
+  │ Large or      │ large blobs in the history. One oddity is docs/ai       │
+  │ stray files   │ session/ (with a space) next to docs/ai-sessions/. It   │
+  │               │ holds one tracked file, 2026-10-06-promptlogg.md.       │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Uncommitted   │ docs/refleksjonsrapport.md (modified),                  │
+  │ files         │ demo-candidates.md (untracked), and the new plan file   │
+  │               │ plan-gh-36-hand-in-readiness.md.                        │
+  └───────────────┴─────────────────────────────────────────────────────────┘
+
+  Branches that are merged but still exist are harmless for hand-in. The
+  decision about the docs/ai session/ folder is yours.
+
+✻ Churned for 6m 22s · done 1:21 PM
+
+● Agent "Review hand-in docs diff" finished · 33s
+
+● The reviewer subagent finished with no high-severity findings. I have fixed
+  nothing yet, as you asked. Here are all six findings, with line numbers from
+  the reviewer's report. I haven't re-checked them myself.
+
+  #: 1
+  Where: PRD lines 12–13
+  Severity: low
+  Finding: The new section says "This PRD is kept as it was written", but I
+    changed two privacy sentences in place (FR-6 and §6.1). §17 lists both
+    changes, so only the wording is off.
+  Suggested fix: Say "kept as written, except the two privacy sentences listed
+    in §17".
+  ────────────────────────────────────────
+  #: 2
+  Where: PRD line 20
+  Severity: low
+  Finding: The scope section lists FR-23 (Demo Mode) as built. FR-23 still
+    describes prepared essay feedback and an essay banner.
+  Suggested fix: Write "FR-23 (multiple choice only, no essay feedback)".
+  ────────────────────────────────────────
+  #: 3
+  Where: PRD §8.1 (lines ~517–526)
+  Severity: low to medium
+  Finding: §8.1 still lists "Quizzes in three formats", delete, report and
+    FR-25 to FR-31 as in scope. The override in the new section covers it, but
+    an examiner who reads §8.1 alone would be misled.
+  Suggested fix: Add one line under §8.1: "See 'Scope at hand-in (v1)' for
+    what was delivered."
+  ────────────────────────────────────────
+  #: 4
+  Where: PRD line 20
+  Severity: none
+  Finding: FR-27 listed as built is correct. FR-26 is covered under "One test
+    lecture".
+  Suggested fix: No change.
+  ────────────────────────────────────────
+  #: 5
+  Where: README line 102
+  Severity: low
+  Finding: The reviewer says this stale wording sits outside my diff: "the
+    test lecture (two lectures)" next to the "one test lecture" statements. I
+    read this line earlier, and the "two lectures" there means two lectures
+    that failed in the timing run, not two test lectures.
+  Suggested fix: Probably leave it, or reword it to "two runs". I'd like your
+    call.
+  ────────────────────────────────────────
+  #: 6
+  Where: README line 187
+  Severity: none
+  Finding: "Or another model your AI Studio page shows quota for" is
+    acceptable as written.
+  Suggested fix: No change.
+
+  The reviewer confirmed these as correct:
+  - The README key section matches settings.py, ai_client.py, services.py and
+    .env.example. That covers the models, the 12-request worst case, the 5, 30
+    and 200 limits, and the 15 and 500 counters.
+  - Every FR number in the scope section matches its heading.
+  - §16 and the older change entries are untouched.
+  - No "essay answers sent to the AI" claim remains in a privacy context.
+
+  Decision for you: should I apply 1, 2 and 3, which are small PRD wording
+  fixes, and handle 5 as you choose? Findings 4 and 6 need no change.
+
+  After that I'll re-run the config tests and git diff --stat. I'll also write
+  the session log, as CLAUDE.md requires, without committing it.
+
+✻ Crunched for 16m 16s · done 1:22 PM
+
+❯ Move docs/ai session/2026-10-06-promptlogg.md into docs/ai-sessions/ with a   
+  plain file move (no git commands), remove the empty "docs/ai session" folder  
+  if possible, and update any links to the old path in README or docs. Show me  
+  what you changed.                                                             
+
+  Searched for 1 pattern, listed 1 directory (ctrl+o to expand)
+
+● No links point to the old path. Moving the file now.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● I moved the file and removed the old folder. I used a plain mv and rmdir and
+  ran no git add, commit or push.
+
+  - Moved: docs/ai session/2026-10-06-promptlogg.md is now
+    docs/ai-sessions/2026-10-06-promptlogg.md. There was no file with that name
+    there already. It sorts first in the folder, before 2026-10-08-ux.txt.
+  - Removed: the empty docs/ai session/ folder.
+  - Links: I searched the whole repository, excluding .venv, .git and the
+    generated _bmad/render. No link in the README or the docs pointed to the old
+    path, so I changed none. Searching for "ai session" and "promptlogg" found
+    only the file itself.
+
+  git status shows the move as a deletion of the old path (D "docs/ai 
+  session/...") plus an untracked new file (??). It will show as a rename once
+  you stage both. I have left docs/refleksjonsrapport.md alone.
+
+  I haven't applied the reviewer's findings 1, 2 and 3 (small PRD wording
+  fixes), and finding 5 still needs your call. I also haven't written the
+  session log, because the task isn't closed. Tell me which findings to apply,
+  and I'll finish with the re-run checks and the log.
+
+✻ Sautéed for 15s · done 1:24 PM
+
+❯ Show me all the reviewer findings again in a list: number, what, severity,    
+  and your proposal.                                                            
+
+● Here are the six reviewer findings again. I have applied none of them.
+
+  #: 1
+  What: The new PRD section (lines 12–13) says "This PRD is kept as it was
+    written". I did change two privacy sentences in place (FR-6 and §6.1). §17
+    lists both, so only the wording is off.
+  Severity: low
+  My proposal: Apply. Change it to "kept as written, except the two privacy
+    sentences listed in §17".
+  ────────────────────────────────────────
+  #: 2
+  What: The scope section (line 20) lists FR-23 (Demo Mode) as built. FR-23
+    still describes prepared essay feedback and an essay banner.
+  Severity: low
+  My proposal: Apply. Write "FR-23 (multiple choice only, no essay feedback)".
+  ────────────────────────────────────────
+  #: 3
+  What: §8.1 (lines ~517–526) still lists "Quizzes in three formats", delete,
+    report and FR-25 to FR-31 as in scope. An examiner who reads §8.1 alone
+    would be misled.
+  Severity: low to medium
+  My proposal: Apply. Add one line under §8.1: "See 'Scope at hand-in (v1)'
+    for what was delivered."
+  ────────────────────────────────────────
+  #: 4
+  What: FR-27 listed as built is correct. FR-26 is covered under "One test
+    lecture".
+  Severity: none
+  My proposal: No change.
+  ────────────────────────────────────────
+  #: 5
+  What: README line 102 says "the test lecture (two lectures)", next to "one
+    test lecture" elsewhere. The reviewer called it stale. I read it earlier
+    and think the reviewer misread it, because it means two lectures that
+    failed in the timing run.
+  Severity: low
+  My proposal: Your call. I lean towards rewording it to "two runs" so nobody
+    reads it as two test lectures. Leaving it is also fine.
+  ────────────────────────────────────────
+  #: 6
+  What: README line 187: "or another model your AI Studio page shows quota
+    for" is acceptable as written.
+  Severity: none
+  My proposal: No change.
+
+  Tell me which of 1, 2, 3 and 5 to apply. If you say "apply all", I'll do 1, 2
+  and 3 and reword 5. After that I'll re-run the config tests and git diff 
+  --stat, then write the session log without committing it.
+
+✻ Crunched for 4s · done 1:25 PM
+
+❯ Apply all: 1, 2 and 3 as proposed, and reword 5 to "two runs". Then re-run    
+  the config tests, show git diff --stat, and write the session log (date       
+  first). Do not commit.                                                        
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Update(README.md)
+  ⎿  Added 1 line, removed 1 line
+       99  - **Result:** pypdf and pdfplumber both gave 0 broken words (h
+           yphenated line breaks, run-together words, ligature glyphs) in
+            the 5-slide sample. The average is about 338 characters per p
+           age, so the limit of 100 characters per page still looks right
+            for this deck. pdfplumber mixed the columns of multi-column s
+           lides, which can change the meaning, so the app uses **pypdf 7
+           .1.1**. Details and the sample: [docs/extraction-test.md](docs
+           /extraction-test.md).
+      100  - **Not checked yet:** image-heavy decks (only one text-rich d
+           eck was tested, and no second, freely licensed deck will be ad
+           ded, see below), and whether the page header and footer text s
+           hould be removed.
+      101 
+      102 -Story 3.4 (SM-1, SM-2). The Summary page is checked by automat
+          -ic tests that never call Gemini. The real timed run of a Summa
+          -ry is a manual test: the result is in [docs/summary-timing.md]
+          -(docs/summary-timing.md). On 2026-11-25 a text-only journal PD
+          -F was Ready in **16 seconds** with the default model `gemini-3
+          -.5-flash-lite`, and the 12-slide test lecture was Ready in **8
+          - seconds** with the fallback `gemini-3.1-flash-lite`, so SM-1 
+          -(under 60 seconds) was met. The default model also **failed** 
+          -on the test lecture (two lectures) on repeated 503 from Google
+          -, also after 3 retries, because it was overloaded at that time
+          -; this is recorded as a finding and not hidden. The slide numb
+          -ers of the real Summary were checked with `check_summary` and 
+          -all exist (SM-2). You can repeat that check with `python manag
+          -e.py check_summary <lecture id>`. **PDFs of 31 to 50 pages wer
+          -e not timed**, because the test lectures have 10 to 12 slides.
+      102 +Story 3.4 (SM-1, SM-2). The Summary page is checked by automat
+          +ic tests that never call Gemini. The real timed run of a Summa
+          +ry is a manual test: the result is in [docs/summary-timing.md]
+          +(docs/summary-timing.md). On 2026-11-25 a text-only journal PD
+          +F was Ready in **16 seconds** with the default model `gemini-3
+          +.5-flash-lite`, and the 12-slide test lecture was Ready in **8
+          + seconds** with the fallback `gemini-3.1-flash-lite`, so SM-1 
+          +(under 60 seconds) was met. The default model also **failed** 
+          +on the test lecture (two runs) on repeated 503 from Google, al
+          +so after 3 retries, because it was overloaded at that time; th
+          +is is recorded as a finding and not hidden. The slide numbers 
+          +of the real Summary were checked with `check_summary` and all 
+          +exist (SM-2). You can repeat that check with `python manage.py
+          + check_summary <lecture id>`. **PDFs of 31 to 50 pages were no
+          +t timed**, because the test lectures have 10 to 12 slides.    
+      103 
+      104  **What is in scope (decided 2026-11-25).** Recall has **multip
+           le choice quizzes only**. Fill-in-the-gaps and essay questions
+            were dropped at the checkpoint after epic 3. The remaining wo
+           rk fitted before 15 December, but I cut them to give the refle
+           ction report and the hand-in checks more time and to keep a bu
+           ffer. The quality check uses **one test lecture** (my own, `ev
+           aluation/testset/test-lecture-1.pdf`), not two, for the same r
+           eason. So what we check is the Summary and the multiple choice
+            questions on that one lecture, and a result on one lecture do
+           es not show how the app behaves on other kinds of slides.
+      105 
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      13 
+      14  ## Scope at hand-in (v1)
+      15 
+      16 -*Added 2026-12-10. This PRD is kept as it was written; the sect
+         -ions below still describe the plan. This section says what was 
+         -delivered. Where it differs, this section is right. The decisio
+         -ns are in §16 and §17.*                                        
+      16 +*Added 2026-12-10. This PRD is kept as written, except the two 
+         +privacy sentences listed in §17; the sections below still descr
+         +ibe the plan. This section says what was delivered. Where it di
+         +ffers, this section is right. The decisions are in §16 and §17.
+         +*                                                              
+      17 
+      18  **Built:** registration, login and private lectures (FR-1, FR-2
+          ); upload of one text-based PDF with checks, the AI notice and
+          a daily limit (FR-3 to FR-7); the Summary with Source Reference
+          s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+          th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+          ctures and results (FR-20, but no delete); Demo Mode and runnin
+          g from the README (FR-23, FR-24); versioned prompts (FR-25); th
+          e structure, grounding and retry checks that run every time the
+           AI is called (FR-27, §5.3); the AI call limits.
+      19 
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 1 line, removed 1 line
+      15 
+      16  *Added 2026-12-10. This PRD is kept as written, except the two
+          privacy sentences listed in §17; the sections below still descr
+          ibe the plan. This section says what was delivered. Where it di
+          ffers, this section is right. The decisions are in §16 and §17.
+          *
+      17 
+      18 -**Built:** registration, login and private lectures (FR-1, FR-2
+         -); upload of one text-based PDF with checks, the AI notice and 
+         -a daily limit (FR-3 to FR-7); the Summary with Source Reference
+         -s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+         -th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+         -ctures and results (FR-20, but no delete); Demo Mode and runnin
+         -g from the README (FR-23, FR-24); versioned prompts (FR-25); th
+         -e structure, grounding and retry checks that run every time the
+         - AI is called (FR-27, §5.3); the AI call limits.               
+      18 +**Built:** registration, login and private lectures (FR-1, FR-2
+         +); upload of one text-based PDF with checks, the AI notice and 
+         +a daily limit (FR-3 to FR-7); the Summary with Source Reference
+         +s and Key Terms (FR-8 to FR-11); **multiple choice quizzes** wi
+         +th score and Review List (FR-12, FR-13, FR-18, FR-19); saved le
+         +ctures and results (FR-20, but no delete); Demo Mode (FR-23, mu
+         +ltiple choice only, no essay feedback) and running from the REA
+         +DME (FR-24); versioned prompts (FR-25); the structure, groundin
+         +g and retry checks that run every time the AI is called (FR-27,
+         + §5.3); the AI call limits.                                    
+      19 
+      20  **Cut, and why:**
+      21 
+
+● Update(_bmad-output\initiative-recall\prd-recall\prd-recall.md)
+  ⎿  Added 2 lines
+      516 
+      517  ### 8.1 In Scope
+      518 
+      519 +*See "Scope at hand-in (v1)" near the top for what was deliver
+          +ed. This list is the plan.*                                   
+      520 +                                                              
+      521  - Registration and login, with private lectures and results (F
+           R-1, FR-2).
+      522  - Upload of a single text-based PDF within limits, with the ex
+           ternal-AI notice and a daily upload limit (FR-3 to FR-7).
+      523  - Plain-language Summary with Source References and Key Terms,
+            and the AI-generated notice (FR-8 to FR-11).
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Write(.logs\augustina-ajemba\983-2026-12-10-13-27-49-innleveringsklar-readme-p
+       rd-git-sjekk.md)
+  ⎿  Wrote 31 lines to .logs\augustina-ajemba\983-2026-12-10-13-27-49-innle
+     veringsklar-readme-prd-git-sjekk.md
+      1 # Innleveringsklar: README-nøkkelseksjon, PRD-omfang og git-sjekk
+         (issue #36)
+      2 
+      3 ## 2026-12-10 kl. 13:27 — Augustina Ajemba
+      4 
+      5 ### Oppgave
+      6 Bygge issue #36 med `bmad-build`: sensor lager sin egen Gemini-nø
+        kkel, kjører appen lokalt og vurderer mot PRD. (A) README skal si
+         nøyaktig hvilken nøkkel, modell, hva som gjøres ved `limit: 0`/4
+        29, antall AI-kall per forelesning og dagsgrenser. (B) PRD skal h
+     … +26 lines (~3 KB) (ctrl+o to expand)
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● Update(.logs\augustina-ajemba\issues.md)
+  ⎿  Added 1 line, removed 1 line
+      70  - [x] 2026-12-08 [demo-modus](985-2026-12-08-20-28-43-demo-modu
+          s-og-eksempelforelesning.md) — wireframe 06 (flervalg) viser fo
+          rtsatt «Your answer» ved feil svar (løst 2026-12-09: «Your answ
+          er, not correct», se [readme-sluttsjekk](984-2026-12-09-21-30-1
+          3-readme-sluttsjekk-fra-fersk-klon.md))
+      71  - [x] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+          adme-sluttsjekk-fra-fersk-klon.md) — åpne Summary, flervalg, Re
+          sults og opplastingssiden i nettleser: ingen rå `{# #}`-tekst,
+          og det nye AI-varselet leses riktig (løst 2026-12-09: brukerens
+           nettlesertest bestod)
+      72  - [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+          adme-sluttsjekk-fra-fersk-klon.md) — `NOTICE_VERSION` er nå 2:
+          alle som krysset av for versjon 1 må krysse av på nytt ved nest
+          e opplasting
+      73 -- [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+         -adme-sluttsjekk-fra-fersk-klon.md) — `prd-recall.md` (FR-6, lin
+         -je 138 og 446) sier fortsatt «essay answers»; PRD er ikke oppda
+         -tert                                                           
+      73 +- [x] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+         +adme-sluttsjekk-fra-fersk-klon.md) — `prd-recall.md` (FR-6, lin
+         +je 138 og 446) sier fortsatt «essay answers»; PRD er ikke oppda
+         +tert (løst 2026-12-10: rettet i FR-6 og §6.1, se [innleveringsk
+         +lar](983-2026-12-10-13-27-49-innleveringsklar-readme-prd-git-sj
+         +ekk.md))                                                       
+      74  - [ ] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+          adme-sluttsjekk-fra-fersk-klon.md) — ikke testet på fersk klon:
+           Ctrl+C for å stoppe `run.py`, Python 3.12, macOS og Linux (stå
+          r i README)
+      75  - [x] 2026-12-09 [readme-sluttsjekk](984-2026-12-09-21-30-13-re
+          adme-sluttsjekk-fra-fersk-klon.md) — story 5.2 er ikke merket b
+          uilt/done i billettreet (løst 2026-12-09: `tickets.py mark 5.2
+          done`)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All four review fixes are applied, the config tests pass, and the session log
+  is written. I did not commit anything.
+
+  Review fixes
+  - Finding 1: The scope section now says the PRD is "kept as written, except
+    the two privacy sentences listed in §17".
+  - Finding 2: FR-23 now reads "multiple choice only, no essay feedback".
+  - Finding 3: §8.1 has a one-line pointer to the scope section.
+  - Finding 5: README line 102 now says "two runs".
+
+  Tests: the config tests ran 25 and passed, with no .env (via RECALL_ENV_FILE
+  and an empty key). The full suite from earlier ran 408 and passed in 247
+  seconds. I did not re-run it after these four wording edits.
+
+  git diff --stat (tracked files, 6 changed: 54 insertions, 161 deletions)
+  - README.md, prd-recall.md, config/settings.py (comment only) and
+    .logs/augustina-ajemba/issues.md are the files I changed.
+  - docs/ai session/2026-10-06-promptlogg.md shows as deleted. Its new copy in
+    docs/ai-sessions/ shows as untracked until you stage both.
+  - docs/refleksjonsrapport.md is your own change and I did not touch it.
+
+  New files:
+  - The plan file plan-gh-36-hand-in-readiness.md, now marked done.
+  - The log .logs/augustina-ajemba/983-2026-12-10-13-27-49-innleveringsklar-read
+    me-prd-git-sjekk.md.
+  - demo-candidates.md was already untracked.
+
+  issues.md: I marked the old "essay answers in the PRD" item as resolved. I
+  added two open lines: your real browser test with your own key, and your
+  commit of these files.
+
+  Open points
+  - You commit these files yourself.
+  - Your real-key browser test is still to do. I made no Gemini calls.
+  - I wrote no review triage into the plan file. The findings are only in the
+    log and this chat.
+
+✻ Baked for 1m 22s · done 1:29 PM

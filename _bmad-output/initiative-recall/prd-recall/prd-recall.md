@@ -2,7 +2,7 @@
 title: Recall
 status: final
 created: 2026-10-06
-updated: 2026-11-03
+updated: 2026-12-10
 ---
 
 # PRD: Recall
@@ -10,6 +10,22 @@ updated: 2026-11-03
 ## 0. Document Purpose
 
 This PRD defines version 1 of Recall for the builder (a solo student on the IBE160 course), the lecturer and examiner who grade the project, and the downstream BMAD steps (UX, architecture, epics and stories). It builds on `brief-recall/brief-recall.md` and on the lecturer's feedback (`tilbakemelding-product-brief.md`); it does not repeat them. The brief was revised after that feedback, and the repository history shows how the plan developed. Vocabulary is anchored in the Glossary (§3). Features are grouped with numbered functional requirements (FR-N) nested inside, and each has testable consequences. Section 5 is the dedicated section on how the quality of the AI's output is checked, as the lecturer asked. The builder confirmed every inferred decision on 2026-10-06; they are recorded in §11.
+
+## Scope at hand-in (v1)
+
+*Added 2026-12-10. This PRD is kept as written, except the two privacy sentences listed in §17; the sections below still describe the plan. This section says what was delivered. Where it differs, this section is right. The decisions are in §16 and §17.*
+
+**Built:** registration, login and private lectures (FR-1, FR-2); upload of one text-based PDF with checks, the AI notice and a daily limit (FR-3 to FR-7); the Summary with Source References and Key Terms (FR-8 to FR-11); **multiple choice quizzes** with score and Review List (FR-12, FR-13, FR-18, FR-19); saved lectures and results (FR-20, but no delete); Demo Mode (FR-23, multiple choice only, no essay feedback) and running from the README (FR-24); versioned prompts (FR-25); the structure, grounding and retry checks that run every time the AI is called (FR-27, §5.3); the AI call limits.
+
+**Cut, and why:**
+
+- **Fill-in-the-gaps and essay questions with feedback (§4.5, §4.6, FR-14 to FR-17, FR-29).** Cut at the checkpoint on 25 November 2026. The remaining work would have fitted before the deadline, but the builder cut them to give the reflection report and the hand-in checks more time and to keep a buffer. v1 has multiple choice only.
+- **The automatic evaluation on the Test Set (§5.4, FR-28, FR-30, SM-10).** Cut on 9 December 2026 because of the deadline. A manual check of the example lecture against the slides was done instead. There is no measured accuracy figure and no comparison of prompts.
+- **Epics 9 and 10 were not built:** deleting a lecture (FR-21), reporting a wrong question (FR-22, FR-31), the text size control and the accessibility audit (§6.3). The app has no delete button and no "Report this question" button. No Lighthouse or other accessibility audit was run.
+
+**One test lecture instead of two.** The Test Set (FR-26) has one lecture, `evaluation/testset/test-lecture-1.pdf`, not two, so a result does not show how the app behaves on other slides.
+
+What was checked, what was not, and the numbers: README, section "What we checked and what we did not".
 
 ## 1. Vision
 
@@ -135,7 +151,7 @@ While a Lecture is processed, the User sees that work is in progress. If process
 
 #### FR-6: Notice about external AI processing
 
-Before a User's first upload, the app states that lecture content and essay answers are sent to an external AI service, and the User must acknowledge this. The service is Google Gemini on its free tier. The notice repeats what Google's Gemini API terms say about data use, in Google's own words and no more, including the passage for users in the EEA, Switzerland and the UK. The exact text is in `ux-recall/EXPERIENCE.md` (Upload notice).
+Before a User's first upload, the app states that lecture content (the slide text, and the summary made from it) is sent to an external AI service, and the User must acknowledge this. The service is Google Gemini on its free tier. The notice repeats what Google's Gemini API terms say about data use, in Google's own words and no more, including the passage for users in the EEA, Switzerland and the UK. The exact text is in `ux-recall/EXPERIENCE.md` (Upload notice).
 
 **Consequences (testable):**
 - A User who has not acknowledged the notice cannot upload a PDF.
@@ -443,7 +459,7 @@ The Test Set covers only two lectures of about 10 to 12 slides, chosen by the bu
 
 ### 6.1 Privacy and Data
 
-- Lecture content and the student's essay answers are sent to an external AI service (Google Gemini, free tier). Google's terms for unpaid quota say that the content is used to improve its products and that human reviewers may read it; for users in the EEA, Switzerland and the UK, the terms for paid services apply to unpaid quota too. The app quotes these terms before upload (FR-6). In v1 the free Gemini key is used only by the builder, as the developer, locally. The examiner uses Demo Mode or their own key. Offering Recall to other users in the EEA, Switzerland or the UK requires a paid key under Google's terms. During development, only the builder's own or freely licensed slides are sent.
+- Lecture content (the slide text, and the summary made from it) is sent to an external AI service (Google Gemini, free tier). Google's terms for unpaid quota say that the content is used to improve its products and that human reviewers may read it; for users in the EEA, Switzerland and the UK, the terms for paid services apply to unpaid quota too. The app quotes these terms before upload (FR-6). In v1 the free Gemini key is used only by the builder, as the developer, locally. The examiner uses Demo Mode or their own key. Offering Recall to other users in the EEA, Switzerland or the UK requires a paid key under Google's terms. During development, only the builder's own or freely licensed slides are sent.
 - Passwords are handled by an established authentication approach and never stored in plain text (FR-1).
 - API keys are kept in `.env`, which is excluded from Git; `.env.example` is committed.
 - Copyrighted course material is never added to the repository; test data is the builder's own or freely licensed slides.
@@ -499,6 +515,8 @@ Quiz progress (current question, answers given, essay text) is kept when the stu
 ## 8. MVP Scope
 
 ### 8.1 In Scope
+
+*See "Scope at hand-in (v1)" near the top for what was delivered. This list is the plan.*
 
 - Registration and login, with private lectures and results (FR-1, FR-2).
 - Upload of a single text-based PDF within limits, with the external-AI notice and a daily upload limit (FR-3 to FR-7).
@@ -666,3 +684,12 @@ Decisions made at the checkpoint (story 3.5, GitHub issue #23; see `initiative-r
 
 - **Quiz types (FR-14 to FR-17, §8.3):** Fill-in-the-Gaps (epic 7) and Essay questions with feedback (epic 8) are dropped. v1 keeps Multiple Choice only. Reason: the remaining work fitted, but the builder cut it to give the reflection report and the hand-in checks more time and to keep a buffer before 15 December. The text of FR-14 to FR-17 and FR-29 stays as written; they are not delivered in v1.
 - **Test Set size (FR-26, SM-10, §5.7):** 1 Test Set Lecture instead of 2. Only Test Lecture 1, the builder's own PowerPoint export (`evaluation/testset/test-lecture-1.pdf`), is evaluated. There is no second, freely licensed deck. This changes §15, which said 2 lectures. Reason: the remaining work fitted, but the builder cut it to give the reflection report and the hand-in checks more time and to keep a buffer before 15 December.
+
+## 17. Changes at hand-in (2026-12-10)
+
+GitHub issue #36. No requirement was rewritten; the cuts are marked in the new section "Scope at hand-in (v1)" near the top.
+
+- **Scope at hand-in (v1) added** after §0: what was built, what was cut and why, one test lecture. It points to the README section "What we checked and what we did not".
+- **Automatic evaluation cut (FR-28, FR-30, SM-10), 9 December 2026**, because of the deadline. The README records the manual check of the example lecture instead.
+- **Epics 9 and 10 not built:** delete a lecture (FR-21), report a question (FR-22, FR-31), text size and accessibility audit.
+- **Privacy sentences corrected (§4.2 FR-6, §6.1):** "essay answers" became "the slide text, and the summary made from it". The app sends no quiz answers. This matches the upload notice (`NOTICE_VERSION` 2). Other mentions of essay answers (glossary, FR-17, FR-29, Demo Mode) belong to the dropped essay feature and stay as written.
