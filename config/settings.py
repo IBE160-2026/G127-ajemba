@@ -227,7 +227,7 @@ def _usable_gemini_key(raw):
 
 GEMINI_API_KEY = _usable_gemini_key(env.str("GEMINI_API_KEY", default=""))
 GEMINI_KEY_PRESENT = bool(GEMINI_API_KEY)
-# The model name is a setting (docs/ai-model-choice.md). Fallback: gemini-3.1-flash-lite (untested).
+# The model name is a setting (docs/ai-model-choice.md). Fallback: gemini-3.1-flash-lite (tested 2026-11-25).
 GEMINI_MODEL = env.str("GEMINI_MODEL", default="").strip() or "gemini-3.5-flash-lite"
 
 # AI bounds (AD-4.5), in seconds, and the prompt size backstop (AD-5.6).
